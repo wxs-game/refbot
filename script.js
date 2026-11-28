@@ -1288,7 +1288,7 @@ function upgSyncBetInput() {
                 const newest = [...latest.values()].reduce((d, g) => g.date > d ? g.date : d, '');
                 prices = new Map([...latest].filter(([, g]) => g.date === newest));
                 loadedAt = Date.now(); pricesLive = true;
-            } catch { /* остаются сохранённые цены */ }
+            } catch {  }
             finally { priceReq = null; paint(); if (dlg.open) renderDialog(); G.onPrices?.(); }
         })();
     }
@@ -1311,10 +1311,10 @@ function upgSyncBetInput() {
         } catch { catalogAsked = false; }
     }
 
-    // ---------- картинки ----------
+    
     function giftImageSources(g) {
-        // API принимает и название коллекции, и slug. Название ставим первым:
-        // так новые подарки отображаются сразу, даже если их slug ещё отличается.
+        
+        
         const sources = [g?.name, g?.slug]
             .map((value) => String(value || '').trim())
             .filter(Boolean)
@@ -1322,7 +1322,7 @@ function upgSyncBetInput() {
         return [...new Set(sources)];
     }
 
-    function imageFor(g, lazy) {          // обычный (не улучшенный) подарок, без фона
+    function imageFor(g, lazy) {          
         const img = document.createElement('img');
         img.alt = '';
         img.loading = lazy ? 'lazy' : 'eager';
@@ -1343,7 +1343,7 @@ function upgSyncBetInput() {
         return img;
     }
 
-    // ---------- центр колеса ----------
+    
     let artSlug = null;
 
     function ensureCenter() {
@@ -1379,7 +1379,7 @@ function upgSyncBetInput() {
         if (upg.ctx) upgDraw();
     }
 
-    // Две карточки: «ТВОЯ СТАВКА» → «АПГРЕЙД ДО»
+    
     const TETHER_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#26A17B"/><rect x="8" y="8" width="16" height="3.6" rx="1.2" fill="#fff"/><rect x="14.2" y="8" width="3.6" height="16.5" rx="1.2" fill="#fff"/><ellipse cx="16" cy="15.4" rx="8.6" ry="2.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg>';
 
     function slotRaw(caption, imgNode, nameText, priceText, onClick, isEmpty) {
@@ -1416,18 +1416,18 @@ function upgSyncBetInput() {
         const st = stakeItem(), t = target();
         page.classList.toggle('gift-stake', !!st);
         const key = [st?.id, st?.slug, st ? centsOf(st) : '', st ? '' : cashCents, t?.slug, t?.cents].join('|');
-        if (key === stakeKey && box.childElementCount) return;      // ничего не изменилось — не перерисовываем картинки
+        if (key === stakeKey && box.childElementCount) return;      
         stakeKey = key;
         const arrow = document.createElement('span');
         arrow.className = 'wxs-stake-arrow';
         arrow.textContent = '→';
         const mine = () => { if (!upg.busy && !isEconomyLocked) openSheet(); };
         const left = st ? slotEl(st, 'ТВОЯ СТАВКА', mine) : cashCents > 0 ? cashSlot(mine) : slotEl(null, 'ТВОЯ СТАВКА', mine);
-        const right = slotEl(t, 'АПГРЕЙД ДО', () => { if (!upg.busy) openDialog('catalog', t?.cents); });   // каталог только дороже текущей цели
+        const right = slotEl(t, 'АПГРЕЙД ДО', () => { if (!upg.busy) openDialog('catalog', t?.cents); });   
         box.replaceChildren(left, arrow, right);
     }
 
-    // Ставка и шанс связаны через цену подарка: шанс = 95% · ставка / цена
+    
     G.sync = (fromBet) => {
         const t = target();
         const input = $('upgBetInput');
@@ -1436,13 +1436,13 @@ function upgSyncBetInput() {
             const v = centsOf(st);
             if (!v) return;
             const derivedOf = (c) => Math.max(UPG_MIN_CHANCE, Math.min(UPG_MAX_CHANCE, Math.round(95 * v / c)));
-            if (upg.userChance) {                        // двигали шанс — подбираем подарок, ближайший к нужной цене
+            if (upg.userChance) {                        
                 upg.userChance = false;
                 const nt = pickTargetFor(v, upg.chance);
                 if (nt && nt.slug !== targetSlug) { targetSlug = nt.slug; paint(); }
             }
             const t2 = target();
-            if (t2?.cents && !upg.sliding) upg.chance = derivedOf(t2.cents);   // отпустили — шанс «прилипает» к реальному
+            if (t2?.cents && !upg.sliding) upg.chance = derivedOf(t2.cents);   
             if (input) input.value = (v / 100).toFixed(2);
             return;
         }
@@ -1453,16 +1453,16 @@ function upgSyncBetInput() {
             let b = Math.round((parseFloat(input.value) || 0) * 100);
             if (b > 0) {
                 const top = stakeFor(t.cents, UPG_MAX_CHANCE);
-                if (cashCents != null && b > top) {         // ставка больше, чем нужно для шанса 90% — режем до максимума
+                if (cashCents != null && b > top) {         
                     b = cashCents = top;
                     input.value = (top / 100).toFixed(2);
                     paintStake();
                 }
                 upg.chance = clampChance(Math.round(95 * b / t.cents));
             }
-        } else if (cashCents != null) {                  // двигаем шанс слайдером — ставка пересчитывается
+        } else if (cashCents != null) {                  
             const derived = clampChance(Math.round(95 * cashCents / t.cents));
-            if (derived !== upg.chance) {                // шанс не менялся — выбранную сумму не трогаем
+            if (derived !== upg.chance) {                
                 cashCents = Math.max(UPG_MIN_STAKE, stakeFor(t.cents, upg.chance));
                 input.value = (cashCents / 100).toFixed(2);
                 paintStake();
@@ -1470,7 +1470,7 @@ function upgSyncBetInput() {
         }
     };
 
-    // самый низкий шанс, при котором ставка деньгами ещё не меньше минимальной (1 $)
+    
     G.minChance = () => {
         const t = target();
         if (stakeItem() || !t?.cents || !(cashCents > 0)) return UPG_MIN_CHANCE;
@@ -1497,17 +1497,17 @@ function upgSyncBetInput() {
     }
 
     function setStake(id) {
-        if (id && page.classList.contains('hidden')) window.goUpgrader?.();   // из инвентаря / после кейса — перескакиваем на апгрейдер
+        if (id && page.classList.contains('hidden')) window.goUpgrader?.();   
         stakeId = id;
         if (id) cashCents = null;
         const st = stakeItem(), t = target();
-        if (st && t && centsOf(t) <= centsOf(st)) targetSlug = null;   // цель должна быть дороже своего подарка
+        if (st && t && centsOf(t) <= centsOf(st)) targetSlug = null;   
         paint();
         upgRefresh(true);
         if (dlg.open) dlg.close();
     }
 
-    // ---------- раунд ----------
+    
     function storePending(round) {
         pending = round;
         try { round ? sessionStorage.setItem(roundKey, JSON.stringify(round)) : sessionStorage.removeItem(roundKey); } catch {}
@@ -1525,11 +1525,11 @@ function upgSyncBetInput() {
     G.imageFor = imageFor; G.giftBy = giftBy; G.money = money;
     G.profileItems = () => inventory.slice(0, 6);
     G.openInventory = () => openDialog('inventory');
-    G.upgradeWith = async (id) => {                      // подарок только что выпал — ждём, пока он появится в инвентаре
+    G.upgradeWith = async (id) => {                      
         if (!inventory.some((g) => g.id === id)) await refreshLive();
         if (inventory.some((g) => g.id === id)) setStake(id); else openDialog('inventory');
     };
-    // цена продажи подарка (в центах) и продажа пачки подарков одним действием
+    
     G.sellEstimate = (slug, fallbackUsd) => { const c = sellCents(giftBy(slug)); return c != null ? c : Math.floor(Math.round((fallbackUsd || 0) * 100) * 87 / 100); };
     G.sellMany = async (ids) => {
         let balance = null; const sold = [];
@@ -1557,7 +1557,7 @@ function upgSyncBetInput() {
         if (!resume && !t?.offer) {
             if (lastErr) return showMessage('Не удалось загрузить цену подарка. Попробуйте ещё раз.\n\nСервер: ' + lastErr);
             const nm = t?.name || targetSlug;
-            targetSlug = null;           // на этот подарок сервер не даёт котировку — сбрасываем выбор
+            targetSlug = null;           
             paint();
             upgRefresh(true);
             showMessage('Подарок «' + nm + '» сейчас недоступен для апгрейда. Выберите другой.');
@@ -1629,10 +1629,10 @@ function upgSyncBetInput() {
         }
     };
 
-    // ---------- каталог, инвентарь, карточка подарка ----------
+    
     const dlg = $('wxsGiftDialog'), list = $('wxsGiftList'), search = $('wxsGiftSearch'), empty = $('wxsGiftEmpty'), itemBox = $('wxsGiftItem'), back = $('wxsGiftBack'), retry = $('wxsGiftRetry');
 
-    // апгрейд возможен только на подарки с котировкой сервера; остальные видны, но неактивны
+    
     const upgradable = (slug) => !(serverCatalog.size || liveOffers.size) || serverCatalog.has(slug) || liveOffers.has(slug);
     function card(g, onPick, opts = {}) {
         const b = document.createElement('button');
@@ -1658,21 +1658,21 @@ function upgSyncBetInput() {
         for (const g of prices.values()) all.set(g.slug, { ...all.get(g.slug), ...g });
         for (const slug of serverCatalog.keys()) if (!all.has(slug)) all.set(slug, giftBy(slug));
         for (const slug of liveOffers.keys()) if (!all.has(slug)) all.set(slug, giftBy(slug));
-        let items = [...all.values()];                       // абсолютно все известные подарки, даже без цены
+        let items = [...all.values()];                       
         const st = stakeItem();
-        if (st) { const v = centsOf(st); items = items.filter((g) => centsOf(g) > v); }   // только то, что дороже твоего подарка
-        const key = (g) => centsOf(g) ?? 1e12;                  // без цены — в конец
+        if (st) { const v = centsOf(st); items = items.filter((g) => centsOf(g) > v); }   
+        const key = (g) => centsOf(g) ?? 1e12;                  
         return items.sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name));
     }
 
-    // Цена цели = 95% · цена ставки / шанс. Берём ближайший доступный подарок дороже ставки.
+    
     function pickTargetFor(vCents, chance) {
         const want = 95 * vCents / Math.max(1, chance);
         let best = null;
         for (const g of catalogItems()) {
             const c = centsOf(g);
-            if (!upgradable(g.slug)) continue;                                  // только подарки с котировкой сервера
-            if (!(c > vCents) || c > 95 * vCents) continue;                    // дороже ставки и шанс не меньше 1%
+            if (!upgradable(g.slug)) continue;                                  
+            if (!(c > vCents) || c > 95 * vCents) continue;                    
             if (!best || Math.abs(c - want) < Math.abs(centsOf(best) - want)) best = g;
         }
         return best;
@@ -1799,7 +1799,7 @@ function upgSyncBetInput() {
             else if (view === 'stake') setStake(g.id);
             else { itemId = g.id; view = 'item'; renderDialog(); }
         }, { selected: view === 'catalog' && g.slug === targetSlug, dim: (view === 'catalog' && !upgradable(g.slug)) || (view === 'stake' && isLockedGift(g)), locked: view === 'stake' && isLockedGift(g), waiting: g.status === 'withdrawal_pending' })));
-        if (view === 'catalog' && catalogMin && Date.now() < anchorUntil && !q) {       // прокрутка к первому подарку дороже цели (вверх — дешёвые)
+        if (view === 'catalog' && catalogMin && Date.now() < anchorUntil && !q) {       
             const i = filtered.findIndex((g) => centsOf(g) > catalogMin);
             if (i > 0 && list.children[i]) requestAnimationFrame(() => list.children[i]?.scrollIntoView({ block: 'start' }));
         }
@@ -1808,7 +1808,7 @@ function upgSyncBetInput() {
             (view === 'catalog' ? 'Подарков пока нет' : view === 'stake' && inventory.length ? 'Нет подходящих подарков' : 'Инвентарь пуст') + '</p>';
     }
 
-    // для выбора своего подарка: только те, что дешевле цели
+    
     function visibleInventory() {
         if (view !== 'stake') return inventory;
         const t = target();
@@ -1817,7 +1817,7 @@ function upgSyncBetInput() {
 
     function openDialog(v, minCents) {
         view = v;
-        catalogMin = v === 'catalog' && minCents > 0 ? minCents : null;   // якорь: каталог открывается на подарках дороже цели
+        catalogMin = v === 'catalog' && minCents > 0 ? minCents : null;   
         anchorUntil = catalogMin ? Date.now() + 2500 : 0;
         search.value = '';
         renderDialog();
@@ -1826,7 +1826,7 @@ function upgSyncBetInput() {
         if (v === 'catalog') { refreshPrices(); refreshCatalog(); fetchRate(); }
     }
 
-    // живой прогресс рефералов: пока открыт подарок/условия вывода — подтягиваем состояние каждые 4 с
+    
     setInterval(async () => {
         if (!dlg.open || (view !== 'withdraw' && view !== 'item') || busy) return;
         try { await refreshLive(); if (dlg.open && (view === 'withdraw' || view === 'item')) renderDialog(); } catch (_) {}
@@ -1839,7 +1839,7 @@ function upgSyncBetInput() {
     search.addEventListener('input', () => { anchorUntil = 0; renderDialog(); });
     ['touchstart', 'wheel', 'pointerdown'].forEach((ev) => list.addEventListener(ev, () => { anchorUntil = 0; }, { passive: true }));
     $('wxsGiftInventory').addEventListener('click', () => openDialog('inventory'));
-    // ---------- шторка «ТВОЯ СТАВКА»: Баланс | Подарки ----------
+    
     const sheet = $('stkSheet'), stkPanel = $('stkPanel'), stkAmount = $('stkAmount'), stkHint = $('stkHint');
     const stkTabs = [...sheet.querySelectorAll('[data-stk-tab]')];
     let sheetTab = 'cash', sheetGift = null, sheetTimer = 0;
@@ -1861,7 +1861,7 @@ function upgSyncBetInput() {
         stkTabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stkTab === sheetTab)));
         $('stkCash').hidden = sheetTab !== 'cash';
         $('stkGifts').hidden = sheetTab !== 'gift';
-        $('stkOk').hidden = sheetTab === 'gift';             // для подарков ОК не нужен
+        $('stkOk').hidden = sheetTab === 'gift';             
         if (sheetTab === 'cash') return updateHint();
         const t = sheetTargetCents();
         const items = inventory.filter((g) => !t || centsOf(g) < t);
@@ -1896,7 +1896,7 @@ function upgSyncBetInput() {
         stkPanel.style.transform = '';
         renderSheet();
         sheet.hidden = false;
-        void sheet.offsetWidth;                          // запускаем анимацию выезда
+        void sheet.offsetWidth;                          
         sheet.classList.add('open');
         refreshLive().then(() => { if (!sheet.hidden) renderSheet(); });
     }
@@ -1921,7 +1921,7 @@ function upgSyncBetInput() {
     sheet.querySelector('.stk-back').addEventListener('click', closeSheet);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
 
-    // свайп вниз по язычку закрывает шторку
+    
     (function dragToClose() {
         const head = sheet.querySelector('.stk-head');
         let y0 = null, dy = 0;
@@ -1970,20 +1970,18 @@ function upgSyncBetInput() {
         closeSheet();
     });
 
-    // ---------- старт: режим один — апгрейд подарка ----------
+    
     page.classList.add('gift-mode');
     $('wxsGiftInventory').hidden = false;
     $('upgPlayBtn').textContent = pending ? 'ПРОВЕРИТЬ СТАВКУ' : 'ИГРАТЬ';
     clearInterval(G.timer);
-    // цены и котировки на сервере обновляются раз в час — подтягиваем, пока открыт апгрейдер
+    
     G.timer = setInterval(() => {
         if (!document.hidden && !upg.busy && !page.classList.contains('hidden')) refreshLive();
     }, 60000);
     paint();
 })();
-/* =====================================================================
-   5. профиль, кейсы, навигация
-   ===================================================================== */
+
 const initialOf = (name) => (String(name || '?').trim()[0] || '?').toUpperCase();
 function setAvatar(el, url, name) {
   if (!el) return;
@@ -2000,14 +1998,14 @@ let lastProfileKey = '';
 function paintProfile(p) {
   const name = p.nickname || p.first_name || 'Игрок';
   const key = [name, p.username, p.photo_url, p.is_premium].join('|');
-  if (key !== lastProfileKey) {                    // не перерисовываем аватар без нужды
+  if (key !== lastProfileKey) {                    
     lastProfileKey = key;
     setAvatar($('#tAv'), p.photo_url, name); setAvatar($('#av'), p.photo_url, name);
     $('#tName').textContent = name; $('#un').textContent = name + '';
     $('#uh').textContent = (p.username ? '@' + p.username + ' · ' : '') + 'ID ' + p.telegram_id;
   }
 }
-// До ответа сервера показываем то, что Telegram уже передал в initDataUnsafe
+
 (function paintFromTelegram() {
   if (!tgUser) { $('#uh').textContent = 'Гость · откройте игру из Telegram'; return; }
   paintProfile({
@@ -2017,7 +2015,7 @@ function paintProfile(p) {
   });
 })();
 
-/* ---- названия подарков: Sakura Flowers → Sakura Flower ---- */
+
 function singular(n) {
   let s = String(n || '').trim();
   s = s.replace(/s-in-the-/i, '-in-the-').replace(/Bunnies$/, 'Bunny');
@@ -2025,7 +2023,7 @@ function singular(n) {
   if (/ss$/i.test(s)) return s;
   return /s$/i.test(s) ? s.slice(0, -1) : s;
 }
-/* ---- кейсы ---- */
+
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const csMoney = (n) => (Math.round((Number(n) || 0) * 100) / 100) + ' $';          // 25 $ · 0.5 $ · 47.9 $
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2033,7 +2031,7 @@ const CS_COLORS = ['#2fd36b', '#ffd23a', '#2f9bff', '#ff8a2a', '#ff4a5a', '#a35b
 let casesList = [], csTab = 'paid';
 const isFreeCase = (c) => Number(c.cost) === 0 || c.is_free === true || c.free === true;
 
-function normItems(c) {                      // состав берём с сервера (поля читаем с запасом по именам)
+function normItems(c) {                      
   const raw = c.items || c.gifts || c.contents || c.drops || [];
   const a = raw.map((it) => ({
     slug: it.gift_slug || it.slug || '', name: singular(it.name || it.gift_slug || it.slug || ''),
@@ -2048,7 +2046,7 @@ function normItems(c) {                      // состав берём с се�
   return a.sort((p, q) => q.price - p.price);
 }
 const isCash = (it) => /^cash/.test((it && it.slug) || '');
-/* денежный дроп: sticker.tgs (gzip-Lottie) из корня; файл читаем один раз и кэшируем */
+
 let moneyData = null;
 function loadMoney() {
   return moneyData || (moneyData = fetch("sticker.tgs").then((r) => { if (!r.ok) throw 0; return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json(); }));
@@ -2545,7 +2543,7 @@ window.paySync = paySync;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(paySync, 500); });
 window.addEventListener('pageshow', () => setTimeout(paySync, 1200));
 
-/* TonConnect */
+
 let tcui = null;
 function tonUI() {
   if (tcui) return tcui;
