@@ -56,17 +56,19 @@
  </main>
 
  <section class="page hidden" id="p-prof">
+  <h2 class="profile-title">Статистика</h2>
+  <div class="card stats stats-compact">
+   <div><small>Оборот</small><b id="stTurn">0.00 $</b></div>
+   <div><small>Ставок</small><b id="stBets">0</b></div>
+   <div><small>Макс. коэф.</small><b id="stMax">x0.00</b></div>
+  </div>
+  <h2 class="profile-title">Профиль</h2>
   <div class="card prof">
    <div class="av" id="av">?</div>
    <div class="pinfo">
     <b id="un">Игрок</b>
     <div class="muted" id="uh"></div>
    </div>
-  </div>
-  <div class="card stats">
-   <div><small>Оборот</small><b id="stTurn">0.00 $</b></div>
-   <div><small>Ставок</small><b id="stBets">0</b></div>
-   <div><small>Макс. коэф.</small><b id="stMax">x0.00</b></div>
   </div>
   <button class="btn" id="openInv" type="button">Инвентарь <span id="giftCount">—</span></button>
  </section>
@@ -172,7 +174,7 @@
  <nav id="nav">
   <div id="pill"></div>
   <div class="tabs">
-   <div class="tab" data-t="cases"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v9l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v9" stroke="#2a2a2e"/></svg>Кейсы</div>
+   <div class="tab" data-t="cases"><svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="m3.5 7.5 8.5 4.5 8.5-4.5M12 12v9"/></svg>Кейсы</div>
    <div class="tab on" data-t="up"><svg viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M5 20l7-7 7 7"/></svg>Апгрейдер</div>
    <div class="tab" data-t="prof"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7z"/></svg>Профиль</div>
   </div>
@@ -180,6 +182,6 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.0.0/dist/tonconnect-ui.min.js"></script>
-<script src="script.js?v=rocketup-20261128-3"></script>
+<script src="script.js?v=rocketup-20261128-4"></script>
 </body>
 </html>
