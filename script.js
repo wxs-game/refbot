@@ -2285,8 +2285,6 @@ function openChannel() {
 }
 async function requireChannel(c) {
   pendingCase = c;
-  $('#channelGateNote').classList.remove('error');
-  $('#channelGateNote').textContent = 'После подписки вернитесь сюда и нажмите «Проверить».';
   if (!channelDlg.open) channelDlg.showModal();
   const info = await channelApi('info');
   if (info.ok) setChannelGateInfo(info.chat);
@@ -2295,21 +2293,19 @@ function requestCaseOpen(c) {
   if (Date.now() < channelAccessUntil) return openCase(c);
   requireChannel(c);
 }
-$('#channelGateOpen').onclick = () => { buzz('light'); openChannel(); };
 $('#channelGateLink').onclick = (e) => { e.preventDefault(); buzz('light'); openChannel(); };
 $('#channelGateClose').onclick = () => closeSheet(channelDlg);
 $('#channelGateCheck').onclick = async () => {
-  const b = $('#channelGateCheck'), note = $('#channelGateNote');
-  b.classList.add('busy'); b.textContent = 'Проверяем…'; note.classList.remove('error');
+  const b = $('#channelGateCheck');
+  b.classList.add('busy'); b.textContent = 'Проверяем…';
   const result = await channelApi('check');
   b.classList.remove('busy'); b.textContent = 'Проверить подписку';
   if (!result.ok) {
-    note.textContent = result.error || 'Подписка пока не найдена. Проверьте, что вы вступили в канал.';
-    note.classList.add('error'); buzz('error'); return;
+    showMessage(result.error || 'Подписка пока не найдена. Проверьте, что вы вступили в канал.'); buzz('error'); return;
   }
   setChannelGateInfo(result.chat);
   channelAccessUntil = Date.now() + 9 * 60 * 1000;
-  note.textContent = 'Подписка подтверждена. Открываем кейс…'; buzz('success');
+  toast('Подписка подтверждена. Открываем кейс…', 'win', 1800); buzz('success');
   const c = pendingCase;
   setTimeout(() => { closeSheet(channelDlg); if (c) openCase(c); }, 240);
 };
