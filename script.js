@@ -2255,6 +2255,67 @@ function confetti() {
   confetti.raf = requestAnimationFrame(step);
 }
 
+/* ---- обязательная подписка на канал перед открытием кейса ---- */
+const CHANNEL_ACCESS_URL = SUPABASE_URL + '/functions/v1/channel-access';
+const CHANNEL_LINK = 'https://t.me/R0cketUP';
+let channelAccessUntil = 0, pendingCase = null;
+const channelDlg = $('#channelGate');
+
+async function channelApi(action) {
+  if (!(tg && tg.initData)) return { ok: false, error: NO_TG };
+  try {
+    const r = await fetch(CHANNEL_ACCESS_URL, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, init: tg.initData }), signal: AbortSignal.timeout(10000)
+    });
+    const data = await r.json().catch(() => null);
+    return data && typeof data === 'object' ? data : { ok: false, error: 'Не удалось проверить подписку' };
+  } catch (_) { return { ok: false, error: 'Нет соединения с сервером' }; }
+}
+function setChannelGateInfo(info) {
+  if (!info) return;
+  $('#channelGateName').textContent = info.title || 'RocketUP';
+  $('#channelGateHandle').textContent = info.username ? '@' + info.username : '@R0cketUP';
+  if (info.avatar_url) $('#channelGateAvatar').src = info.avatar_url;
+}
+function openChannel() {
+  try { if (tg && tg.openTelegramLink) return tg.openTelegramLink(CHANNEL_LINK); } catch (_) {}
+  window.open(CHANNEL_LINK, '_blank', 'noopener');
+}
+async function requireChannel(c) {
+  pendingCase = c;
+  $('#channelGateNote').classList.remove('error');
+  $('#channelGateNote').textContent = 'После подписки вернитесь сюда и нажмите «Проверить».';
+  if (!channelDlg.open) channelDlg.showModal();
+  const info = await channelApi('info');
+  if (info.ok) setChannelGateInfo(info.chat);
+}
+function requestCaseOpen(c) {
+  if (Date.now() < channelAccessUntil) return openCase(c);
+  requireChannel(c);
+}
+$('#channelGateOpen').onclick = () => { buzz('light'); openChannel(); };
+$('#channelGateLink').onclick = (e) => { e.preventDefault(); buzz('light'); openChannel(); };
+$('#channelGateClose').onclick = () => closeSheet(channelDlg);
+$('#channelGateCheck').onclick = async () => {
+  const b = $('#channelGateCheck'), note = $('#channelGateNote');
+  b.classList.add('busy'); b.textContent = 'Проверяем…'; note.classList.remove('error');
+  const result = await channelApi('check');
+  b.classList.remove('busy'); b.textContent = 'Проверить подписку';
+  if (!result.ok) {
+    note.textContent = result.error || 'Подписка пока не найдена. Проверьте, что вы вступили в канал.';
+    note.classList.add('error'); buzz('error'); return;
+  }
+  setChannelGateInfo(result.chat);
+  channelAccessUntil = Date.now() + 9 * 60 * 1000;
+  note.textContent = 'Подписка подтверждена. Открываем кейс…'; buzz('success');
+  const c = pendingCase;
+  setTimeout(() => { closeSheet(channelDlg); if (c) openCase(c); }, 240);
+};
+channelDlg.addEventListener('click', (e) => { if (e.target === channelDlg && outside(channelDlg, e)) closeSheet(channelDlg); });
+channelDlg.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(channelDlg); });
+
 /* ---- экран кейса: барабаны, 1/2/3, открытие за $ ---- */
 const cvDlg = $('#caseView'), cvReels = $('#cvReels'), cvGo = $('#cvGo');
 const GAP = 8, IDLE = 8, IDLE_C = 3, FILL = 24;
@@ -2330,7 +2391,7 @@ function openCase(c) {
 $('#cases').addEventListener('click', (e) => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const c = casesList.find((x) => String(x.id) === b.dataset.c); if (!c) return;
-  buzz('light'); openCase(c);
+  buzz('light'); requestCaseOpen(c);
 });
 $('#cvQty').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || cv.busy || +b.dataset.n === cv.n) return;
@@ -2377,7 +2438,13 @@ cvGo.addEventListener('click', async () => {
   try {
     for (let i = 0; i < n; i++) {                    // каждый кейс — отдельный идемпотентный запрос
       let r; try { r = await crashRpc('case_open', { p_case: c.id, p_request: crypto.randomUUID() }); } catch (e) { r = { ok: false, error: 'Ошибка сети' }; }
-      if (!r || !r.ok) { showMessage((r && r.error) || 'Не удалось открыть кейс'); break; }
+      if (!r || !r.ok) {
+        if (r && r.error === 'channel_required') {
+          closeSheet(cvDlg);
+          setTimeout(() => requireChannel(c), 260);
+        } else showMessage((r && r.error) || 'Не удалось открыть кейс');
+        break;
+      }
       balance = r.balance; got.push(r);
     }
     if (got.length) {
