@@ -133,6 +133,24 @@
         </div>
     </div>
 
+ <dialog id="channelGate" class="wxs-sheet channel-gate" aria-labelledby="channelGateTitle">
+  <div class="wxs-sheet-grip" aria-hidden="true"></div>
+  <header>
+   <div class="wxs-sheet-title"><h2 id="channelGateTitle">Подписка на канал</h2></div>
+   <button type="button" id="channelGateClose" aria-label="Закрыть">×</button>
+  </header>
+  <div class="channel-gate-body">
+   <p class="channel-gate-lead">Чтобы открыть кейс, подпишитесь на наш канал.</p>
+   <a id="channelGateLink" class="channel-card" href="https://t.me/R0cketUP" target="_blank" rel="noopener">
+    <img id="channelGateAvatar" alt="" src="https://t.me/i/userpic/320/R0cketUP.jpg">
+    <span><b id="channelGateName">RocketUP</b><small id="channelGateHandle">@R0cketUP</small></span>
+   </a>
+   <button type="button" id="channelGateOpen" class="cv-go">Открыть канал</button>
+   <button type="button" id="channelGateCheck" class="channel-check">Проверить подписку</button>
+   <p id="channelGateNote" class="channel-gate-note" role="status">После подписки вернитесь сюда и нажмите «Проверить».</p>
+  </div>
+ </dialog>
+
  <dialog id="caseView" class="wxs-sheet cv" aria-labelledby="cvTitle">
   <div class="wxs-sheet-grip" aria-hidden="true"></div>
   <div class="cv-top">
@@ -164,6 +182,6 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.0.0/dist/tonconnect-ui.min.js"></script>
-<script src="script.js?v=rocketup-20261128-1"></script>
+<script src="script.js?v=rocketup-20261128-2"></script>
 </body>
 </html>
