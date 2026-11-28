@@ -1747,12 +1747,7 @@ function upgSyncBetInput() {
             withdraw.textContent = 'Вывести';
             withdraw.addEventListener('click', () => { view = 'withdraw'; renderDialog(); });
         }
-        const info = document.createElement('p'); info.className = 'wxs-ref-info';
-        if (waiting) info.textContent = 'Заявка принята. Подарок ожидает отправки и больше недоступен для продажи или ставок.';
-        else if (referralGift) {
-            itemBox.replaceChildren(img, name, price, up, sl, withdraw); return;
-        } else info.textContent = 'Вывод доступен только для дропа из реферального кейса.';
-        itemBox.replaceChildren(img, name, price, up, sl, withdraw, info);
+        itemBox.replaceChildren(img, name, price, up, sl, withdraw);
     }
 
     function shareReferral() {
