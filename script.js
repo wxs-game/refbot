@@ -1,13 +1,8 @@
-/* =====================================================================
-   UPGRADER · Telegram Mini App
-   1) конфиг и Telegram   2) серверный слой (Supabase RPC)
-   3) состояние игрока и защита от race condition
-   4) апгрейдер (перенесён из WXS Game)   5) кейсы, профиль, навигация
-   ===================================================================== */
 
 
-/* ---------- 1. конфиг ---------- */
-// Публичные значения (publishable key безопасен для клиента: доступ ограничен RPC).
+
+
+
 const SUPABASE_URL = 'https://mrtdbhjjtihwbtemqmst.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_F7vwdObPHIBbsEQmw_P1uw_iSS3yNCI';
 
@@ -38,7 +33,7 @@ const buzz = (t) => window.haptic(t);
 function toast(text, cls, ms) {
   const e = $('#toast');
   e.textContent = text;
-  try { if (e.showPopover && !e.matches(':popover-open')) e.showPopover(); } catch (_) {}   // поверх модальных окон
+  try { if (e.showPopover && !e.matches(':popover-open')) e.showPopover(); } catch (_) {}   
   e.className = ''; void e.offsetWidth; e.className = 'on ' + (cls || '');
   clearTimeout(toast.t); clearTimeout(toast.h);
   toast.t = setTimeout(() => {
@@ -50,15 +45,15 @@ function showMessage(text) { toast(String(text), 'lose', 4200); }
 window.showWinPopup = (amount, mult) =>
   toast('Победа! +' + Number(amount).toFixed(2) + ' $' + (mult ? ' (x' + Number(mult).toFixed(2) + ')' : ''), 'win');
 
-/* ---------- 2. серверный слой ---------- */
+
 const NO_TG = 'Откройте игру из Telegram — иначе баланс и ставки недоступны.';
 function friendlyError(msg) {
   msg = String(msg || '');
   if (/^AUTH:/.test(msg)) return msg === 'AUTH:expired' ? 'Сессия устарела. Перезапустите мини-приложение.' : 'Не удалось подтвердить аккаунт Telegram (' + msg + ').';
   return msg || 'Ошибка сервера';
 }
-// Вызов RPC с initData. Возвращает {ok:false,error} вместо исключений.
-// Если в аргументах есть p_request — запрос идемпотентен и один раз безопасно повторяется при обрыве сети.
+
+
 async function crashRpc(fn, args) {
   if (!(tg && tg.initData)) return { ok: false, error: NO_TG };
   const body = JSON.stringify(Object.assign({ p_init: tg.initData }, args || {}));
@@ -78,7 +73,7 @@ async function crashRpc(fn, args) {
     }
   }
 }
-async function publicRpc(fn, args) {            // функции без авторизации (например list_cases)
+async function publicRpc(fn, args) {            
   try {
     const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
       method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
@@ -88,7 +83,7 @@ async function publicRpc(fn, args) {            // функции без авт�
   } catch (e) { return null; }
 }
 
-/* ---------- 3. состояние игрока ---------- */
+
 let currentBalance = 0, currentTurnover = 0, currentMaxWin = 0, currentTotalWin = 0;
 let shownBalance = 0, balanceAnimation = 0;
 let currentBetsCount = 0, currentWinsCount = 0, currentDeposits = 0, currentWithdrawals = 0;
@@ -133,24 +128,19 @@ function restoreBalanceState(s) {
   setUIBalance(s.balance);
 }
 
-/* --- защита от гонок ---
-   isEconomyLocked  — одна денежная операция за раз (ставка, кейс, продажа, пополнение);
-   econEpoch        — номер «эпохи»: растёт при каждом lock/unlock;
-   syncPlayer()     — ответ сервера применяется, только если за время запроса не стартовала
-                      и не закончилась другая операция, и пришёл самым свежим (syncSeq).
-   Сервер дополнительно блокирует строку игрока (FOR UPDATE) и принимает request_id (идемпотентность). */
+
 let isEconomyLocked = false, isBetProcessing = false, econEpoch = 0, syncSeq = 0, syncTimer = 0;
 function lockEconomy() { if (isEconomyLocked) return false; isEconomyLocked = true; econEpoch++; return true; }
 function unlockEconomy() { isEconomyLocked = false; econEpoch++; queueSync(); }
 function queueSync(ms) { clearTimeout(syncTimer); syncTimer = setTimeout(syncPlayer, ms == null ? 350 : ms); }
 
-async function fetchPlayer() {                  // создаёт игрока и стартовый баланс на сервере при первом входе
+async function fetchPlayer() {                  
   let last = { ok: false, error: 'Нет соединения с сервером' };
   for (let a = 0; a < 3; a++) {
     if (a) await new Promise((r) => setTimeout(r, a * 900));
     last = await crashRpc('ensure_player', {});
     if (last.ok && last.player) return last;
-    if (last.error && last.error !== 'Нет соединения с сервером') return last;   // осмысленную ошибку не повторяем
+    if (last.error && last.error !== 'Нет соединения с сервером') return last;   
   }
   return last;
 }
@@ -167,11 +157,11 @@ async function syncPlayer() {
   if (isEconomyLocked || document.hidden) return;
   const seq = ++syncSeq, ep = econEpoch;
   const r = await fetchPlayer();
-  if (seq !== syncSeq || ep !== econEpoch || isEconomyLocked) return;   // устаревший ответ — выбрасываем
+  if (seq !== syncSeq || ep !== econEpoch || isEconomyLocked) return;   
   if (r.ok && r.player) applyPlayer(r.player);
 }
 let bootP = null;
-function bootPlayer() {                         // единственный стартовый запрос, даже если вызвали дважды
+function bootPlayer() {                         
   if (bootP) return bootP;
   bootP = (async () => {
     const r = await fetchPlayer();
@@ -183,7 +173,7 @@ function bootPlayer() {                         // единственный ст
   return bootP;
 }
 
-/* --- общие функции поля ставки (как в оригинале) --- */
+
 function applyBetFactor(input, factor) {
   if (!input) return;
   let c = parseFloat(input.value);
@@ -203,35 +193,33 @@ function clampBetInputOnBlur(e) {
 }
 function blockInvalidBetKeys(e) { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); }
 
-// Заглушки для функций оригинала: страницы переключает нижняя навигация.
+
 const showPage = () => {}, updateNav = () => {};
 const broadcastLiveBet = () => null, resolveLiveBetWin = () => {};
 
-/* =========================
-   ИГРА «АПГРЕЙДЕР»
-========================= */
+
 
 const UPG_HOUSE_EDGE = 0.05;
 const UPG_MIN_CHANCE = 1;
 const UPG_MAX_CHANCE = 90;
 const UPG_STEP = 5;
-const UPG_MIN_BET = 1;       // минимальная ставка в апгрейдере, $
-const UPG_START = 348;       // где стрелка стоит до запуска
-// Профиль вращения снят покадрово (60 fps) с видео-образца:
-//   замах назад ≈9° за 0.15 с -> разгон 0.5 с до ≈1150°/с -> ровное вращение -> торможение v ~ (1-s)^p.
-//   Всё вращение ≈5.9 с. Торможение каждый раз разное: от резкого (≈1.4 с, p≈1.6)
-//   до плавного «как на видео» (4.0 с, p≈2.6).
+const UPG_MIN_BET = 1;       
+const UPG_START = 348;       
+
+
+
+
 const UPG_SPIN = {
-    windup: 16, windupT: 0.16, hold: 0.02,    // резкий замах назад
-    accelT: 0.38,                             // очень быстрый разгон
-    total: 11.5,                              // от замаха до полной остановки, с
-    vRef: 2700,                               // крейсерская скорость, °/с (было 1150) — бешеное вращение
-    stopMin: 4.6, stopMax: 6.4,               // ДОЛГАЯ остановка: стрелка тормозит и доползает 4.6–6.4 с
-    pMin: 2.8, pMax: 4.0,                     // хвост торможения: стрелка мучительно медленно доползает
-    land: 0.9,                                // пауза после остановки перед результатом, с
-    tickDeg: 5, tickEvery: 3, tickGapMs: 40,  // вибрация чаще
+    windup: 16, windupT: 0.16, hold: 0.02,    
+    accelT: 0.38,                             
+    total: 11.5,                              
+    vRef: 2700,                               
+    stopMin: 4.6, stopMax: 6.4,               
+    pMin: 2.8, pMax: 4.0,                     
+    land: 0.9,                                
+    tickDeg: 5, tickEvery: 3, tickGapMs: 40,  
     step: 1 / 60,
-    trail: [[0.010, .75], [0.020, .58], [0.031, .42], [0.043, .28], [0.056, .16]]   // длинный яркий след
+    trail: [[0.010, .75], [0.020, .58], [0.031, .42], [0.043, .28], [0.056, .16]]   
 };
 const UPG_FONT = '"Carlito","Helvetica Neue",Arial,sans-serif';
 
@@ -249,7 +237,7 @@ function upgMinBet(chance) {
     return UPG_MIN_BET;
 }
 
-// Исход броска считает сервер (SQL-функция upgrader_play) — в браузере его нет.
+
 
 function upgBet() {
     const v = parseFloat(document.getElementById('upgBetInput')?.value);
@@ -262,14 +250,8 @@ const upgPt = (r, deg) => { const a = deg * Math.PI / 180; return [360 + r * Mat
 const UPG_R = { disc: 285, bandIn: 224, ring: 322, hub: 196, segIn: 200, segOut: 222, tickIn: 327, tickOut: 339 };
 const UPG_BLUE = { glow: '47,140,255', stops: [[0, '#8ad6ff'], [.38, '#3f9bff'], [.7, '#1f6bff'], [1, '#1a47d6']] };
 
-/* ---------- статичные слои колеса (кэшируются по шансу) ----------
-   Раньше каждый кадр перерисовывал ВСЁ: 2 полноразмерные картинки с альфой,
-   ~10 текстов (с measureText в цикле) и 120 рисок. Теперь слои раздельные:
-     1. base  — колесо, плашка (рисуется только при смене шанса)
-     2. hot   — красное свечение сектора (двигаем ТОЛЬКО css-opacity, без перерисовки)
-     3. text  — тексты (перерисовываются только когда реально поменялись)
-     4. fx    — золотой хвост + стрелка (единственное, что рисуется каждый кадр) */
-// Колесо БЕЗ красного сектора — от шанса не зависит, строится один раз.
+
+
 function upgWheel() {
     if (upg.wheel && upg.wheel.width === upg.size) return upg.wheel;
     const S = upg.size / 720, TAU = Math.PI * 2, R = UPG_R;
@@ -280,13 +262,13 @@ function upgWheel() {
     const grad = (y1, y2, a, b) => { const g = x.createLinearGradient(0, y1, 0, y2); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
     const disc = (r, a, b) => { x.beginPath(); x.arc(360, 360, r, 0, TAU); x.fillStyle = grad(360 - r, 360 + r, a, b); x.fill(); };
 
-    // тень под колесом
+    
     x.save();
     x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 30 * S; x.shadowOffsetY = 12 * S;
     x.fillStyle = '#000'; x.beginPath(); x.arc(360, 360, R.ring, 0, TAU); x.fill();
     x.restore();
 
-    // внешние риски: через 5°, каждая шестая длиннее (как на образце — снаружи тонкого кольца)
+    
     for (let i = 0; i < 72; i++) {
         const major = i % 6 === 0;
         const [x1, y1] = upgPt(major ? R.tickIn - 2 : R.tickIn, i * 5);
@@ -297,14 +279,14 @@ function upgWheel() {
         x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
     }
 
-    // тонкое внешнее кольцо
+    
     x.beginPath(); x.arc(360, 360, R.ring, 0, TAU);
     x.strokeStyle = '#232a3a'; x.lineWidth = 4; x.stroke();
 
-    // тёмный диск, где лежит сектор
+    
     disc(R.disc, '#25272e', '#1b1d22');
 
-    // сегментное кольцо с рисками между диском сектора и центром
+    
     x.beginPath(); x.arc(360, 360, R.segOut + 2, 0, TAU); x.fillStyle = '#101216'; x.fill();
     x.strokeStyle = '#2a2f3c'; x.lineWidth = 2; x.lineCap = 'butt';
     for (let i = 0; i < 60; i++) {
@@ -312,7 +294,7 @@ function upgWheel() {
         x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
     }
 
-    // центральный диск (внутри — рамка с NFT)
+    
     disc(R.hub, '#1d1f25', '#14151a');
     x.beginPath(); x.arc(360, 360, R.hub, 0, TAU);
     x.strokeStyle = '#2a2f3c'; x.lineWidth = 2.2; x.stroke();
@@ -320,7 +302,7 @@ function upgWheel() {
     return (upg.wheel = c);
 }
 
-// Путь сектора для ЛЮБОГО (в т.ч. дробного) шанса — нужен для плавной анимации.
+
 function upgSectorPath(x, chance) {
     const half = chance * 1.8, k = Math.PI / 180;
     x.beginPath();
@@ -329,12 +311,12 @@ function upgSectorPath(x, chance) {
     x.closePath();
 }
 
-// Красный сектор + тонкое кольцо по внутреннему краю (рисуется поверх колеса)
+
 function upgPaintSector(x, chance, fast, lose) {
     const half = chance * 1.8, k = Math.PI / 180, R = UPG_R;
     const begin = (180 - half) * k - Math.PI / 2, end = (180 + half) * k - Math.PI / 2;
     const S = upg.size / 720;
-    const Y0 = 360, Y1 = 360 + R.disc;                    // вертикальный градиент: светлый сверху → тёмно-синий внизу
+    const Y0 = 360, Y1 = 360 + R.disc;                    
     const g = x.createLinearGradient(0, Y0, 0, Y1);
     if (lose) {
         g.addColorStop(0, '#8f8789'); g.addColorStop(.40, '#9a8184'); g.addColorStop(.62, '#a9575c');
@@ -354,14 +336,14 @@ function upgPaintSector(x, chance, fast, lose) {
     }
     upgSectorPath(x, chance); x.fillStyle = g; x.fill();
     x.restore();
-    // тёмное гало от центрального кольца
+    
     x.save();
     upgSectorPath(x, chance); x.clip();
     const rg = x.createRadialGradient(360, 360, R.bandIn, 360, 360, R.bandIn + 34);
     rg.addColorStop(0, 'rgba(0,0,0,.7)'); rg.addColorStop(.5, 'rgba(0,0,0,.28)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = rg; x.fillRect(0, 0, 720, 720);
     x.restore();
-    // тонкая дуга по внешнему кольцу (как на образце)
+    
     const rg2 = x.createLinearGradient(0, Y0, 0, 360 + R.ring);
     if (lose) { rg2.addColorStop(0, '#a29a9c'); rg2.addColorStop(.55, '#b8484e'); rg2.addColorStop(1, '#c8323a'); }
     else { rg2.addColorStop(0, '#8ad6ff'); rg2.addColorStop(.5, '#3f9bff'); rg2.addColorStop(1, '#1f5cff'); }
@@ -372,7 +354,7 @@ function upgPaintSector(x, chance, fast, lose) {
     x.restore();
 }
 
-// Слой проигрыша: то же колесо, но сектор красно-серый. Проявляется через css-opacity.
+
 function upgPaintLose(chance) {
     const h = upg.loseCtx;
     if (!h) return;
@@ -385,7 +367,7 @@ function upgPaintLose(chance) {
     upg.loseChance = chance;
 }
 
-// Слой свечения. Центр (r < 183) вырезан, чтобы ореол не залезал на центральный диск.
+
 function upgPaintHot(x, S, chance) {
     const R = UPG_R;
     x.setTransform(S, 0, 0, S, 0, 0);
@@ -405,7 +387,7 @@ function upgPaintHot(x, S, chance) {
     x.restore();
 }
 
-// Готовое свечение для «устоявшегося» шанса (кэш) — чтобы во время вращения ничего не строить.
+
 function upgHotSprite(chance) {
     const key = chance + ':' + upg.size;
     if (!upg.scenes[key]) {
@@ -418,13 +400,13 @@ function upgHotSprite(chance) {
     return upg.scenes[key];
 }
 
-// Плавный «рост/убывание» сектора к новому шансу (по времени, не по кадрам)
+
 function upgChanceAnim() {
     if (upg.chRaf) return;
     let last = performance.now();
     const step = (now) => {
         upg.chRaf = 0;
-        if (upg.sliding) return;                       // палец ведёт слайдер сам
+        if (upg.sliding) return;                       
         if (upg.busy) { upg.shown = upg.chance; upgPaintSlider(upg.shown); upgDraw(); return; }
         const dt = Math.min(64, now - last); last = now;
         const diff = upg.chance - upg.shown;
@@ -432,7 +414,7 @@ function upgChanceAnim() {
             upg.shown = upg.chance;
             upgSyncSlider();
             upgDraw();
-            setTimeout(() => { if (!upg.busy && upg.ctx) upgHotSprite(upg.chance); }, 80);   // заранее готовим свечение
+            setTimeout(() => { if (!upg.busy && upg.ctx) upgHotSprite(upg.chance); }, 80);   
             return;
         }
         upg.shown += diff * (1 - Math.exp(-dt / 70));
@@ -443,7 +425,7 @@ function upgChanceAnim() {
     upg.chRaf = requestAnimationFrame(step);
 }
 
-/* ---------- текст (ширины кэшируются — measureText в кадре был очень дорогим) ---------- */
+
 const upgWCache = new Map();
 function upgMeasure(x, font, text) {
     const key = font + '|' + text;
@@ -484,11 +466,11 @@ function upgDraw() {
     if (!base) return;
     const S = upg.size / 720, chance = upg.chance;
 
-    // во время вращения ставку из DOM не читаем (она заблокирована)
+    
     if (!upg.busy || upg.betC == null) upg.betC = upgBet() || UPG_MIN_BET;
     const bet = upg.betC;
 
-    // 1) колесо + сектор (перерисовка только пока сектор реально меняется)
+    
     const shown = upg.shown;
     const fast = !!(upg.sliding || Math.abs(upg.chance - shown) > 0.04);
     const sKey = shown.toFixed(2) + ':' + upg.size + (fast ? 'f' : '');
@@ -501,7 +483,7 @@ function upgDraw() {
         upg.sceneKey = sKey;
     }
 
-    // 2) свечение — прозрачность слоя (GPU); сам слой перерисовываем лишь если оно видно
+    
     const g = Math.max(0, Math.min(1, upg.glow));
     const gv = g < 0.01 ? 0 : Math.round(g * 1000) / 1000;
     if (gv > 0 && upg.hotKey !== sKey) {
@@ -514,7 +496,7 @@ function upgDraw() {
     }
     if (upg.glowVal !== gv) { upg.hotCv.style.opacity = gv; upg.glowVal = gv; }
 
-    // 3) тексты — только если что-то изменилось
+    
     const disp = Math.round(shown);
     const tKey = disp + '|' + chance + '|' + bet + '|' + (upg.result || '') + '|' + (upg.result ? Math.round(upg.fade * 200) : 0) + '|' + upg.size + '|' + upg.resultPayout + '|' + (window.WXG?.key || '');
     if (upg.textKey !== tKey) {
@@ -535,10 +517,10 @@ function upgDraw() {
     if (!upg.spinAnimation) upgSetRotorAngle(upg.theta);
 }
 
-/* ---------- анимация вращения ---------- */
+
 function upgPickTarget(lo, hi) {
-    // Равномерно по всей зоне, без подтяжки к краям (никаких «почти докатилось / почти перекатилось»).
-    // Отступ от границы оставляем, чтобы по стрелке сразу было понятно: победа или проигрыш.
+    
+    
     const len = hi - lo, m = Math.min(6, len * 0.3);
     const t = lo + m + Math.random() * (len - 2 * m);
     return ((t % 360) + 360) % 360;
@@ -549,17 +531,17 @@ function upgSetRotorAngle(degrees) {
     if (upg.rotor) upg.rotor.style.transform = `translateZ(0) rotate(${degrees}deg)`;
 }
 
-// Профиль вращения: угол (градусы от стартовой позиции) в момент t (секунды от начала замаха).
-// Скорость везде непрерывна -> никаких рывков: замах -> smoothstep-разгон -> ровно -> (1-s)^p до нуля.
+
+
 function upgBuildProfile(rem) {
     const C = UPG_SPIN, W = C.windup, k = Math.random();
     const Ta = C.accelT, t0 = C.windupT + C.hold;
-    const Td = C.stopMin + k * (C.stopMax - C.stopMin);           // резко ... плавно
+    const Td = C.stopMin + k * (C.stopMax - C.stopMin);           
     const p = C.pMin + k * (C.pMax - C.pMin) + (Math.random() - .5) * .3;
-    const Tc = Math.max(.2, C.total - t0 - Ta - Td);              // ровное вращение добирает до ≈5.9 с
-    const eff = Ta / 2 + Tc + Td / (p + 1);                       // «эффективное» время на vmax
-    const n = Math.max(3, Math.round((C.vRef * eff - W - rem) / 360));   // целых оборотов
-    const delta = n * 360 + rem;                                  // итоговый поворот от старта
+    const Tc = Math.max(.2, C.total - t0 - Ta - Td);              
+    const eff = Ta / 2 + Tc + Td / (p + 1);                       
+    const n = Math.max(3, Math.round((C.vRef * eff - W - rem) / 360));   
+    const delta = n * 360 + rem;                                  
     const vmax = (delta + W) / eff;
     const tA = t0, tC = tA + Ta, tD = tC + Tc, tEnd = tD + Td;
     const sm = (x) => x * x * (3 - 2 * x);
@@ -573,7 +555,7 @@ function upgBuildProfile(rem) {
         if (t < tEnd) { const s = (t - tD) / Td; return a1 + vmax * Tc + vmax * Td * (1 - Math.pow(1 - s, p + 1)) / (p + 1); }
         return delta;
     };
-    const speed = (t) => {                                        // °/с — для яркости следа
+    const speed = (t) => {                                        
         if (t <= tA || t >= tEnd) return 0;
         if (t < tC) return vmax * sm((t - tA) / Ta);
         if (t < tD) return vmax;
@@ -614,14 +596,14 @@ function upgAnimate(win, chance) {
         let hapticRaf = 0;
         let stopFired = false;
 
-        // Вибрация «стоп» — в момент, когда стрелка остановилась (раньше, чем покажется результат)
+        
         const fireStop = () => {
             if (stopFired) return;
             stopFired = true;
             window.haptic?.('heavy');
         };
-        // Тики во время вращения: каждые tickEvery делений (по tickDeg градусов).
-        // Идём по тому же профилю угла, что и анимация, поэтому на торможении тики сами редеют.
+        
+        
         const startHaptics = () => {
             if (reduced) return;
             const stepDeg = C.tickDeg * C.tickEvery;
@@ -674,9 +656,9 @@ function upgAnimate(win, chance) {
             resolve();
         };
 
-        // Вращение ведёт композитор браузера (WAAPI): кадры не зависят от JS и не «срываются».
-        // Кривая заранее разложена на плотные линейные кейфреймы (шаг 1/60 с),
-        // поэтому скорость меняется плавно, а не ступеньками.
+        
+        
+        
         startHaptics();
         if (typeof upg.rotor.animate === 'function') {
             const rot = (d) => `translateZ(0) rotate(${(start + d).toFixed(3)}deg)`;
@@ -695,8 +677,8 @@ function upgAnimate(win, chance) {
             try {
                 upg.spinAnimation = upg.rotor.animate(frames, { duration: totalMs, fill: 'forwards', easing: 'linear' });
                 upg.spinAnimation.finished.then(finish, finish);
-                // След из «призраков» стрелки: те же кейфреймы, только с отставанием по времени.
-                // Чем быстрее вращение — тем длиннее и ярче след; при медленном торможении он сам сливается со стрелкой.
+                
+                
                 if (!reduced) {
                     (upg.ghosts || []).forEach((g, gi) => {
                         const [lag, alpha] = C.trail[gi];
@@ -731,7 +713,7 @@ function upgAnimate(win, chance) {
 }
 
 
-/* ---------- интерфейс ---------- */
+
 function upgInit() {
     if (upg.cv) return;
     const cv = document.getElementById('upgCanvas');
@@ -741,11 +723,11 @@ function upgInit() {
     cv.width = cv.height = upg.size;
     upg.ctx = cv.getContext('2d');
 
-    // Статичные слои колеса и отдельная стрелка для композиторной анимации.
-    // Позиционирование слоёв задаём инлайн-стилями: без них (если CSS
-    // .upg-stack/.upg-layer не подхватился) канвасы идут друг под другом,
-    // текст/стрелка уезжают за экран, а кнопки ставки оказываются на несколько
-    // экранов ниже — со стороны выглядит как «апгрейдер не работает».
+    
+    
+    
+    
+    
     const stack = document.createElement('div');
     stack.className = 'upg-stack';
     stack.style.position = 'relative';
@@ -781,7 +763,7 @@ function upgInit() {
     upg.loseCv = mk('lose'); upg.loseCtx = upg.loseCv.getContext('2d');
     upg.stack = stack;
     const center = document.createElement('div');
-    center.className = 'upg-center gift-empty';   // пока цель не выбрана — в центре превью nft.png
+    center.className = 'upg-center gift-empty';   
     center.innerHTML = `<div class="upg-nft"><img src="nft.png" alt="" draggable="false" onerror="this.style.visibility='hidden'"></div><strong class="upg-center-value"></strong><span class="upg-center-coef"></span><small class="upg-center-caption"></small><div class="upg-chance" aria-hidden="true"><b class="upg-chance-v"><span class="upg-chance-n"></span><span class="upg-chance-p">%</span></b></div>`;
     stack.appendChild(center);
     upg.center = center;
@@ -792,10 +774,10 @@ function upgInit() {
     const rotor = document.createElement('div');
     rotor.className = 'upg-rotor';
     rotor.setAttribute('aria-hidden','true');
-    // Стрелка как на образце: тонкий золотой дротик с гранями, остриё смотрит в центр; стоит между внешним кольцом и сектором
+    
     const arrowSvg = (sfx) => `<svg viewBox="0 0 720 720"><defs><linearGradient id="upg-ar-l${sfx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff07a"/><stop offset="1" stop-color="#ffc400"/></linearGradient><linearGradient id="upg-ar-r${sfx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb800"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient></defs><g><path d="M360 134 342 86 360 98Z" fill="url(#upg-ar-l${sfx})"/><path d="M360 134 378 86 360 98Z" fill="url(#upg-ar-r${sfx})"/><path d="M355.5 92 360 100 360 42 355.5 48Z" fill="url(#upg-ar-l${sfx})"/><path d="M364.5 92 360 100 360 42 364.5 48Z" fill="url(#upg-ar-r${sfx})"/><path d="M360 72 347 46 360 54Z" fill="#ffc400"/><path d="M360 72 373 46 360 54Z" fill="#ff8f10"/></g></svg>`;
     rotor.innerHTML = arrowSvg('');
-    // призраки стрелки для следа при вращении: лежат под основной стрелкой, без тяжёлого drop-shadow
+    
     upg.ghosts = UPG_SPIN.trail.map((_, gi) => {
         const el = document.createElement('div');
         el.className = 'upg-rotor upg-ghost';
@@ -826,7 +808,7 @@ function upgInit() {
     upgBindSlider();
 }
 
-// Слайдер на pointer-событиях: палец ведёт ползунок напрямую, браузер ничего не перехватывает.
+
 function upgBindSlider() {
     if (upg.sliderBound) return;
     const ctl = document.querySelector('.upg-slider-control');
@@ -868,8 +850,8 @@ function upgBindSlider() {
 }
 
 function upgRefresh(resetResult = true, src) {
-    if (window.WXG?.on) WXG.sync(src === 'bet');   // режим подарков: ставка и шанс связаны через цену подарка
-    if (resetResult) upgFadeOut();     // стрелка остаётся где упала, свечение гаснет плавно
+    if (window.WXG?.on) WXG.sync(src === 'bet');   
+    if (resetResult) upgFadeOut();     
     document.querySelectorAll('.upg-chance-row .pct-btn').forEach(b =>
         b.classList.toggle('active', Number(b.dataset.chance) === upg.chance));
     const chanceInput = document.getElementById('upgChanceInput');
@@ -880,17 +862,17 @@ function upgRefresh(resetResult = true, src) {
     const { payout, coef } = upgCalc(bet, upg.chance);
     const info = document.getElementById('upgInfo');
     if (info) {
-        // строка «Коэффициент … · при победе …» убрана навсегда; остаётся только предупреждение о минимальной ставке
+        
         info.textContent = payout > bet
             ? ''
             : `При шансе ${upg.chance}% минимальная ставка — ${upgMinBet(upg.chance).toFixed(2)} $`;
     }
     if (resetResult) upgHideResultText();
     upgDraw();
-    if (upg.shown !== upg.chance && !upg.sliding) upgChanceAnim();      // сектор плавно догоняет новый шанс
+    if (upg.shown !== upg.chance && !upg.sliding) upgChanceAnim();      
 }
 
-// Плавно гасит свечение кольца и итог прошлого раунда (без резкого сброса)
+
 function upgFadeOut() {
     cancelAnimationFrame(upg.fadeRaf);
     if (upg.busy) return;
@@ -900,7 +882,7 @@ function upgFadeOut() {
     upg.stack?.classList.remove('is-win','is-lose');
 }
 
-// Визуал слайдера (заливка + ползунок) двигаем дробным значением — без «ступенек»
+
 function upgPaintSlider(v) {
     const ctl = upg.sliderCtl || (upg.sliderCtl = document.querySelector('.upg-slider-control'));
     if (!ctl) return;
@@ -924,9 +906,9 @@ function upgSyncSlider() {
     document.getElementById('upgStateLabel').textContent = upg.busy ? 'ВРАЩЕНИЕ' : 'ГОТОВ К АПГРЕЙДУ';
 }
 
-// Слайдер: во время движения пальца ничего не округляем и не пересобираем —
-// ползунок и сектор идут за значением ровно, тяжёлая часть — раз в кадр.
-// Нижняя граница шанса: при ставке-балансе ставка не может быть меньше 1 $ (считает режим подарков)
+
+
+
 function upgFloor() {
     const f = Number(window.WXG?.minChance?.());
     return Math.min(UPG_MAX_CHANCE, Math.max(UPG_MIN_CHANCE, isFinite(f) ? f : UPG_MIN_CHANCE));
@@ -956,7 +938,7 @@ function upgSliderInput(v) {
     });
 }
 
-// Отпустили — ползунок мягко «доезжает» до целого процента
+
 function upgSliderEnd() {
     if (!upg.sliding) return;
     upg.sliding = false;
@@ -1047,7 +1029,7 @@ function upgRelease(label = 'ИГРАТЬ') {
     upgSyncBetInput();
 }
 
-// Ставку, бросок и выплату делает Supabase (upgrader_play), клиент только показывает итог
+
 async function upgApi(bet, chance) {
     return crashRpc('upgrader_play', { p_bet: bet, p_chance: chance, p_request: crypto.randomUUID() });
 }
@@ -1087,8 +1069,8 @@ async function playUpgrader() {
         const credited = win ? roundMoney(srv.payout) : 0;
         upg.resultPayout = credited;
         const srvCoef = Number(srv.coef);
-        // на экране сначала показываем баланс после списания ставки,
-        // а выигрыш раскрываем, когда колесо остановилось
+        
+        
         setUIBalance(roundMoney(Number(srv.balance) - credited));
 
         if (win) {
@@ -1099,7 +1081,7 @@ async function playUpgrader() {
 
         const liveBet = broadcastLiveBet(bet, 'Апгрейдер');
         const res = document.getElementById('upgResult');
-        upgHideResultText();      // старый итог плавно гаснет, кольцо и стрелка — внутри upgAnimate
+        upgHideResultText();      
         await upgAnimate(win, chance);
 
         setUIBalance(Number(srv.balance));
@@ -1126,11 +1108,11 @@ function upgSyncBetInput() {
 
 
 // ============================================================
-// АПГРЕЙДЕР ПОДАРКАМИ — тот же интерфейс, что и у апгрейдера на $:
-// то же колесо, слайдер и панель ставки. В центре колеса — выбранный подарок
-// (пока не выбран — значок «выбрать подарок»), цены везде в $.
-// Ставка: $ с баланса или свой подарок из инвентаря. Подарок из инвентаря
-// можно продать (−13% от цены). Раунд считает сервер, клиент только показывает итог.
+
+
+
+
+
 // ============================================================
 (function () {
     'use strict';
@@ -1140,9 +1122,9 @@ function upgSyncBetInput() {
     const tgApp = window.Telegram?.WebApp;
     const G = window.WXG = { on: true, key: '', sync() {}, center() {}, play() {} };
 
-    // ---------- цены ----------
-    // Цена в игре = 97% от флора. Курс GRAM→$ и цены приходят с сервера (gift_upgrade_state);
-    // запасные значения нужны, только пока сервер не ответил.
+    
+    
+    
     const DISCOUNT = 0.97, GRAM_USD_FALLBACK = 1.06;
     let gramUsd = GRAM_USD_FALLBACK, rateFromServer = false;
     const snapshot = [
@@ -1160,11 +1142,11 @@ function upgSyncBetInput() {
         ['lootbag', 'Loot Bag', 159], ['astralshard', 'Astral Shard', 167]
     ];
     let prices = new Map(snapshot.map(([slug, name, price]) => [slug, { slug, name, price }]));
-    // Запасные цены в центах (последний срез). Работают, пока нет ни ответа сервера, ни живого флора из сети.
+    
     const FALLBACK_CENTS = Object.fromEntries(`xmasstocking:514, candycane:514, lolpop:514, cookieheart:617, stellarrocket:617, lightsword:720, bowtie:720, moonpendant:823, snowglobe:823, bunnymuffin:1028, finepen:1028, hangingstar:1131, tophat:1234, lovecandle:1337, sakuraflower:1439, recordplayer:1542, lovepotion:1851, cupidcharm:2982, rarebird:3393, toybear:4113, diamondring:4216, genielamp:4524, swisswatch:7403, lootbag:16348, astralshard:17171`.split(',').map((x) => x.trim().split(':')).map(([k, v]) => [k, Number(v)]));
-    let pricesLive = false;            // true, когда флор успешно подтянут из интернета
+    let pricesLive = false;            
     const listed = new Map();
-    let serverCatalog = new Map();     // slug → цена в центах (с сервера)
+    let serverCatalog = new Map();     
     let liveOffers = new Map();
     let inventory = [], referral = null;
     let inventoryLoaded = false, inventoryRevision = 0;
@@ -1193,7 +1175,7 @@ function upgSyncBetInput() {
     const usd = (g) => { const c = centsOf(g); return c == null ? null : c / 100; };
     const money = (v) => v == null ? '—' : (Math.round(v * 100) / 100).toFixed(2) + ' $';
     const moneyC = (c) => c == null ? '—' : money(c / 100);
-    const UPG_MIN_STAKE = UPG_MIN_BET * 100;           // минимальная ставка в центах
+    const UPG_MIN_STAKE = UPG_MIN_BET * 100;           
     const stakeFor = (cents, chance) => Math.max(1, Math.ceil(cents * chance / 95));
     const sellCents = (g) => { const c = centsOf(g); return c == null ? null : Math.floor(c * 87 / 100); };
     const stakeItem = () => inventory.find((i) => i.id === stakeId) || null;
@@ -1216,10 +1198,10 @@ function upgSyncBetInput() {
             const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd', { signal: AbortSignal.timeout(5000) });
             const v = (await r.json())?.['the-open-network']?.usd;
             if (Number.isFinite(v) && v > 0.05 && v < 50 && !rateFromServer) { gramUsd = v; paint(); G.onPrices?.(); }
-        } catch { /* остаётся запасной курс */ }
+        } catch {  }
     }
 
-    // ---------- сервер ----------
+    
     async function rpc(name, args = {}) {
         const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
             method: 'POST',
@@ -2087,8 +2069,8 @@ const giftImageSourcesByName = (it) => [it?.name, it?.slug]
   .filter(Boolean)
   .map((value) => 'https://api.changes.tg/original/' + encodeURIComponent(value) + '.png?size=256')
   .filter((value, index, all) => all.indexOf(value) === index);
-const giftImg = (it, lazy, play) => {                // оригинальный подарок: без фона, не улучшенный
-  if (isCash(it)) return cashAnim(play);                                                                              // денежный дроп → money.tgs
+const giftImg = (it, lazy, play) => {                
+  if (isCash(it)) return cashAnim(play);                                                                              
   const img = document.createElement('img');
   img.alt = ''; img.loading = lazy ? 'lazy' : 'eager'; img.decoding = 'async';
   img.style.opacity = '0'; img.style.transition = 'opacity .3s ease';
@@ -2104,7 +2086,7 @@ const giftImg = (it, lazy, play) => {                // оригинальный
   return img;
 };
 
-/* ---- список кейсов: Платные / Бесплатные ---- */
+
 function caseCard(c, i) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'cs-card'; b.dataset.c = c.id;
@@ -2113,7 +2095,7 @@ function caseCard(c, i) {
   const chip = document.createElement('span'); chip.className = 'cs-chip';
   chip.textContent = isFreeCase(c) ? 'Бесплатно' : csMoney(c.cost);
   const art = document.createElement('span'); art.className = 'cs-art';
-  const top = normItems(c).filter((x) => !isCash(x)).slice(0, 3);   // на обложке только подарки
+  const top = normItems(c).filter((x) => !isCash(x)).slice(0, 3);   
   if (top.length) top.forEach((it, k) => { const w = document.createElement('i'); w.className = 'p' + k; w.append(giftImg(it, true)); art.append(w); });
   else { const e = document.createElement('em'); e.className = 'cs-emoji'; e.textContent = c.emoji || '🎁'; art.append(e); }
   b.append(chip, art);
@@ -2134,14 +2116,14 @@ function renderCases(swap) {
 }
 async function loadCases() {
   let list = null;
-  for (let i = 0; i < 3 && !(Array.isArray(list) && list.length); i++) {   // до 3 попыток, чтобы кейсы не пропадали при сбое сети
+  for (let i = 0; i < 3 && !(Array.isArray(list) && list.length); i++) {   
     list = await publicRpc('list_cases');
     if (!(Array.isArray(list) && list.length)) await new Promise((r) => setTimeout(r, 500));
   }
   if (Array.isArray(list) && list.length) casesList = list;
   if (casesList.length !== 10) console.warn('list_cases вернул кейсов: ' + casesList.length + ' (ожидалось 10) — проверьте таблицу кейсов в Supabase');
   renderCases(true);
-  window.WXG?.refreshPrices?.();                    // подтянуть свежие цены подарков из сети
+  window.WXG?.refreshPrices?.();                    
 }
 $('#csTabs').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.dataset.k === csTab) return;
@@ -2150,7 +2132,7 @@ $('#csTabs').addEventListener('click', (e) => {
   renderCases(true);
 });
 
-/* ---- аккуратное закрытие шторок (с анимацией) ---- */
+
 function closeSheet(d) {
   if (!d.open || d.classList.contains('closing')) return;
   d.classList.add('closing');
@@ -2159,8 +2141,7 @@ function closeSheet(d) {
   d.addEventListener('animationend', (e) => { if (e.target === d) fin(); });
   setTimeout(fin, 340);
 }
-/* ---- свайп вниз закрывает шторку: палец ведёт её 1:1, отпускание — по скорости и расстоянию.
-        handleOnly: тянуть можно только за язычок сверху (экран кейса), контент просто скроллится ---- */
+
 function enableSwipeClose(d, handleOnly) {
   let y0 = 0, lastY = 0, dy = 0, drag = false, armed = false, sc = null, raf = 0, hist = [];
   const scrollerOf = (el) => {
@@ -2188,7 +2169,7 @@ function enableSwipeClose(d, handleOnly) {
     if (!drag) {
       const dd = y - y0;
       if (handleOnly ? Math.abs(dd) < 3 : (dd < 8 || (sc && sc.scrollTop > 0))) return;
-      drag = true; y0 = y;                                   // старт без скачка: отсчёт от текущей точки
+      drag = true; y0 = y;                                   
       d.style.transition = 'none'; d.style.willChange = 'transform';
     }
     lastY = y; dy = Math.max(0, y - y0);
@@ -2204,7 +2185,7 @@ function enableSwipeClose(d, handleOnly) {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     d.style.transform = 'translate3d(0,' + dy + 'px,0)';
     const now = performance.now(), o = hist[0] || { y: lastY, t: now - 16 };
-    const v = (lastY - o.y) / Math.max(16, now - o.t);       // px/мс
+    const v = (lastY - o.y) / Math.max(16, now - o.t);       
     const h = d.getBoundingClientRect().height || 600;
     void d.offsetHeight;
     if (dy > h * 0.3 || (v > 0.5 && dy > 20)) {
@@ -2226,7 +2207,7 @@ function enableSwipeClose(d, handleOnly) {
 $$('dialog.wxs-sheet').forEach((d) => enableSwipeClose(d, d.id === 'caseView'));
 const outside = (d, e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
 
-/* ---- конфетти ---- */
+
 function confetti() {
   if (REDUCED) return;
   const el = $('#confetti'), cvs = $('#confettiCv'), ctx = cvs.getContext('2d');
@@ -2257,7 +2238,7 @@ function confetti() {
   confetti.raf = requestAnimationFrame(step);
 }
 
-/* ---- обязательная подписка на канал перед открытием кейса ---- */
+
 const CHANNEL_ACCESS_URL = SUPABASE_URL + '/functions/v1/channel-access';
 const CHANNEL_LINK = 'https://t.me/R0cketUP';
 let channelAccessUntil = 0, pendingCase = null;
@@ -2314,7 +2295,7 @@ $('#channelGateCheck').onclick = async () => {
 channelDlg.addEventListener('click', (e) => { if (e.target === channelDlg && outside(channelDlg, e)) closeSheet(channelDlg); });
 channelDlg.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(channelDlg); });
 
-/* ---- экран кейса: барабаны, 1/2/3, открытие за $ ---- */
+
 const cvDlg = $('#caseView'), cvReels = $('#cvReels'), cvGo = $('#cvGo');
 const GAP = 8, IDLE = 8, IDLE_C = 3, FILL = 24;
 let cv = { c: null, n: 1, busy: false, pool: [], rows: [], iw: 110, rowW: 320, dirty: false };
@@ -2402,12 +2383,12 @@ cvDlg.addEventListener('click', (e) => { if (!cv.busy && e.target === cvDlg && o
 cvDlg.addEventListener('cancel', (e) => { e.preventDefault(); if (!cv.busy) closeSheet(cvDlg); });
 addEventListener('resize', () => { if (cvDlg.open && !cv.busy) { measure(); idleAll(); } });
 
-function spinRow(i, win, delay) {                    // один барабан: выигрыш лежит на фиксированной позиции ленты
+function spinRow(i, win, delay) {                    
   const r = cv.rows[i], W = IDLE + FILL;
   const extra = [];
   for (let k = IDLE; k < W; k++) extra.push(rnd(cv.pool));
   extra.push(win); for (let k = 0; k < 4; k++) extra.push(rnd(cv.pool));
-  r.track.append(...extra.map(tile));                // первые IDLE плиток уже на экране — рывка нет
+  r.track.append(...extra.map(tile));                
   const from = centerX(IDLE_C), to = centerX(W, (Math.random() - .5) * cv.iw * .5);
   const dur = REDUCED ? 500 : 4200 + i * 420;
   const anim = r.track.animate(
@@ -2434,7 +2415,7 @@ cvGo.addEventListener('click', async () => {
   $('#cvScroll').scrollTo({ top: 0, behavior: 'smooth' });
   let balance = null; const got = [];
   try {
-    for (let i = 0; i < n; i++) {                    // каждый кейс — отдельный идемпотентный запрос
+    for (let i = 0; i < n; i++) {                    
       let r; try { r = await crashRpc('case_open', { p_case: c.id, p_request: crypto.randomUUID() }); } catch (e) { r = { ok: false, error: 'Ошибка сети' }; }
       if (!r || !r.ok) {
         if (r && r.error === 'channel_required') {
@@ -2448,14 +2429,14 @@ cvGo.addEventListener('click', async () => {
     if (got.length) {
       const wins = got.map((r) => ({ slug: r.gift_slug, name: r.name || (window.WXG ? WXG.giftBy(r.gift_slug).name : r.gift_slug), price: Number(r.price) || 0, id: r.item_id, source: r.source || '' }));
       await runSpin(wins);
-      if (balance != null) setUIBalance(balance);     // баланс обновляется только после прокрута
+      if (balance != null) setUIBalance(balance);     
       await new Promise((r) => setTimeout(r, 450));
       showReward(wins);
     } else if (balance != null) setUIBalance(balance);
   } finally { cv.busy = false; unlockEconomy(); syncGo(); if (window.WXG && got.length) WXG.refreshAlways(); }
 });
 
-/* ---- «Поздравляем!» ---- */
+
 const rwDlg = $('#reward');
 function showReward(wins) {
   $('#rwList').replaceChildren(...wins.map((w, i) => {
@@ -2463,14 +2444,14 @@ function showReward(wins) {
     const im = document.createElement('span'); im.className = 'rwd-img'; im.append(giftImg(w, false, true));
     const nm = document.createElement('b'); nm.className = 'rwd-nm';
     const v = document.createElement('i'); v.className = 'rwd-pr';
-    if (isCash(w)) nm.textContent = (Math.round((Number(w.price) || 0) * 100) / 100) + '$';     // деньги: «0.1$», справа ничего
+    if (isCash(w)) nm.textContent = (Math.round((Number(w.price) || 0) * 100) / 100) + '$';     
     else { nm.textContent = singular(w.name || ''); v.textContent = csMoney(w.price); }
     row.append(im, nm, v);
     return row;
   }));
-  rwWins = wins.filter((w) => !isCash(w) && w.id && window.WXG && w.source !== 'referral_case');              // деньги уже на балансе — продаются только подарки
+  rwWins = wins.filter((w) => !isCash(w) && w.id && window.WXG && w.source !== 'referral_case');              
   rwSellTotal = rwWins.reduce((s, w) => s + WXG.sellEstimate(w.slug, w.price), 0);
-  rwSell.hidden = !rwWins.length; rwSell.disabled = false; rwInvBtn.hidden = !rwWins.length;   // выпали только $ → кнопки «В инвентарь» нет
+  rwSell.hidden = !rwWins.length; rwSell.disabled = false; rwInvBtn.hidden = !rwWins.length;   
   rwUp.hidden = !(rwWins.length === 1 && window.WXG?.upgradeWith);
   rwSell.textContent = 'Продать ' + (rwWins.length > 1 ? 'всё ' : '') + 'за ' + csMoney(rwSellTotal / 100);
   if (!rwDlg.open) rwDlg.showModal();
@@ -2494,7 +2475,7 @@ rwSell.onclick = async () => {
 };
 rwDlg.addEventListener('close', () => { if (cvDlg.open) { idleAll(); } });
 $('#rwClose').onclick = () => closeSheet(rwDlg);
-rwUp.onclick = () => {                              // после кейса: сразу на апгрейдер с этим подарком в ставке
+rwUp.onclick = () => {                              
   const id = rwWins.length === 1 ? rwWins[0].id : null; if (!id) return;
   closeSheet(rwDlg); closeSheet(cvDlg); setTimeout(() => WXG.upgradeWith(id), 260);
 };
@@ -2502,7 +2483,7 @@ $('#rwInv').onclick = () => { closeSheet(rwDlg); closeSheet(cvDlg); setTimeout((
 rwDlg.addEventListener('click', (e) => { if (e.target === rwDlg && outside(rwDlg, e)) closeSheet(rwDlg); });
 rwDlg.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(rwDlg); });
 
-/* ---- профиль ---- */
+
 function renderProfileInventory() {
   const grid = $('#profileInvGrid'), empty = $('#profileInvEmpty'), count = $('#giftCount');
   if (!grid || !empty || !count) return;
@@ -2517,10 +2498,10 @@ function renderProfileInventory() {
 }
 if (window.WXG) WXG.onInventory = renderProfileInventory;
 $('#openInv').onclick = () => WXG.openInventory();
-/* ---- пополнение: xRocket / CryptoBot / TON (TonConnect). Деньги считает ТОЛЬКО сервер ---- */
+
 const PAY_URL = SUPABASE_URL + '/functions/v1/payments';
 const APP_URL = 'https://wxs-game.github.io/refbot';
-// Новый URL намеренно сбрасывает кэш старого манифеста («Refbot») в TonConnect.
+
 const TONCONNECT_MANIFEST_URL = APP_URL + '/tonconnect-manifest.json?v=rocketup-20261127-4';
 async function payApi(action, args) {
   if (!(tg && tg.initData)) return { ok: false, error: NO_TG };
@@ -2530,16 +2511,16 @@ async function payApi(action, args) {
     return (await r.json()) || { ok: false, error: 'Пустой ответ сервера' };
   } catch (e) { return { ok: false, error: 'Нет соединения с сервером' }; }
 }
-const seenDep = (() => {                                       // чтобы «Баланс пополнен» показывался один раз на инвойс
+const seenDep = (() => {                                       
   let s = []; try { s = JSON.parse(localStorage.getItem('upg_seen_dep') || '[]'); } catch (e) {}
   return { has: (id) => s.includes(id), add: (id) => { s.push(id); s = s.slice(-60); try { localStorage.setItem('upg_seen_dep', JSON.stringify(s)); } catch (e) {} } };
 })();
 let payWatchTimer = 0, payWatchUntil = 0;
-async function paySync() {                                     // сервер сам перепроверяет провайдеров/блокчейн и зачисляет ровно один раз
+async function paySync() {                                     
   const r = await payApi('sync');
   if (!r.ok) return r;
-  // Это баланс, который вернул сервер уже после проверки оплаты.
-  // Обновляем сразу, не дожидаясь следующей загрузки профиля.
+  
+  
   if (Number.isFinite(Number(r.balance_cents))) setUIBalance(Number(r.balance_cents) / 100);
   let fresh = 0;
   for (const c of r.credited || []) if (!seenDep.has(c.id)) { seenDep.add(c.id); fresh += c.usd; }
@@ -2559,8 +2540,8 @@ function payWatch(minutes) {
   payWatchTimer = setTimeout(tick, 2500);
 }
 window.paySync = paySync;
-// Возврат из CryptoBot/xRocket часто останавливает таймеры мини-приложения.
-// Поэтому сразу перепроверяем все счета, как только пользователь вернулся.
+
+
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(paySync, 500); });
 window.addEventListener('pageshow', () => setTimeout(paySync, 1200));
 
@@ -2569,8 +2550,8 @@ let tcui = null;
 function tonUI() {
   if (tcui) return tcui;
   if (!window.TON_CONNECT_UI) return null;
-  // Оставляем управление слоем самому TonConnect: так его скрытый контейнер
-  // не перехватывает касания после отмены или возврата из кошелька.
+  
+  
   tcui = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: TONCONNECT_MANIFEST_URL });
   tcui.onStatusChange((wallet) => {
     if (wallet) {
@@ -2581,15 +2562,15 @@ function tonUI() {
   return tcui;
 }
 async function restoreTonConnection(ui) {
-  // После возврата из кошелька SDK восстанавливает сессию асинхронно.
-  // Без ожидания приложение ошибочно просило подключиться повторно.
+  
+  
   if (!ui || !ui.connectionRestored) return;
   await Promise.race([
     Promise.resolve(ui.connectionRestored).catch(() => null),
     new Promise((resolve) => setTimeout(resolve, 4500)),
   ]);
 }
-function commentBoc(text) {                                    // BOC одной ячейки: 32 бита 0 + UTF-8 комментарий
+function commentBoc(text) {                                    
   const t = new TextEncoder().encode(text), len = 4 + t.length;
   if (len > 127) throw new Error('comment too long');
   const b = [0xb5, 0xee, 0x9c, 0x72, 0x01, 0x01, 0x01, 0x01, 0x00, 2 + len, 0x00, 0x00, len * 2, 0, 0, 0, 0, ...t];
@@ -2610,14 +2591,14 @@ function openPayLink(url) {
   const minAmount = (provider) => provider === 'ton' ? 0.1 : 0.05;
   const minLabel = (provider) => provider === 'ton' ? '0.1 TON' : '0.05 $';
   const METHODS = [
-    { id: 'ton', name: 'TON', ico: IMG('gram.png', '#3b82f6', 'TON'), amts: AMOUNTS, cur: GRAM, rate: 0 },   // rate — живой курс с сервера
+    { id: 'ton', name: 'TON', ico: IMG('gram.png', '#3b82f6', 'TON'), amts: AMOUNTS, cur: GRAM, rate: 0 },   
     { id: 'xrocket', name: 'xRocket', ico: IMG('xrocket.png', '#7c5cff', 'xR'), amts: AMOUNTS, cur: USD, rate: 1 },
     { id: 'cryptobot', name: 'CryptoBot', ico: IMG('cryptobot.png', '#2fa5e8', 'CB'), amts: AMOUNTS, cur: USD, rate: 1 },
   ];
   const CHK = '<span class="tp-chk"><svg viewBox="0 0 12 12"><path d="M2 6.5l3 3 5-6"/></svg></span>';
   let m = METHODS[0], amount = m.amts[1], timer = 0, payBusy = false;
   const num = (v) => (Math.round(v * 100) / 100).toString();
-  const toUsd = (a) => Math.floor((a || 0) * m.rate * 100 + 1e-9) / 100;    // как на сервере: вниз до цента
+  const toUsd = (a) => Math.floor((a || 0) * m.rate * 100 + 1e-9) / 100;    
 
   function paintAmount() {
     $('#tpFrom').innerHTML = m.cur + '<span>' + (amount ? num(amount) : '0') + '</span>';
@@ -2672,7 +2653,7 @@ function openPayLink(url) {
   $('#tpSupport').onclick = () => toast('Поддержка пока не подключена');
 
   payBtn.onclick = async () => {
-    if (payBusy) return;                                       // двойной тап = один счёт
+    if (payBusy) return;                                       
     if (!(amount >= minAmount(m.id))) return showMessage('Минимальная сумма — ' + minLabel(m.id));
     let ui = null;
     if (m.id === 'ton') {
@@ -2689,7 +2670,7 @@ function openPayLink(url) {
     try {
       const rid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^\w-]/g, '');
       let r = await payApi('create', { provider: m.id, amount, request_id: rid });
-      if (!r.ok && /соединения/.test(r.error || '')) r = await payApi('create', { provider: m.id, amount, request_id: rid });  // тот же request_id → тот же счёт
+      if (!r.ok && /соединения/.test(r.error || '')) r = await payApi('create', { provider: m.id, amount, request_id: rid });  
       if (!r.ok) return showMessage(r.error);
       const inv = r.invoice;
       if (inv.provider === 'ton') {
@@ -2706,7 +2687,7 @@ function openPayLink(url) {
       }
     } finally { payBusy = false; payBtn.disabled = false; }
   };
-  // свайп вниз по язычку закрывает шторку
+  
   const head = sheet.querySelector('.tp-head'); let y0 = null, dy = 0;
   head.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; head.setPointerCapture(e.pointerId); panel.classList.add('dragging'); });
   head.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); panel.style.transform = `translateY(${dy}px)`; });
@@ -2714,7 +2695,7 @@ function openPayLink(url) {
   head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
 })();
 
-/* ---- нижняя панель ---- */
+
 const PAGES = { cases: 'p-cases', up: 'upgraderPage', prof: 'p-prof' };
 const nav = $('#nav'), pill = $('#pill'), tabs = $$('.tab');
 let cur = 1, hoverIdx = 1, navDown = null;
@@ -2729,7 +2710,7 @@ function show(i) {
   const t = tabs[i].dataset.t;
   markTabs(i);
   $$('.page').forEach((p) => { const on = p.id === PAGES[t]; p.classList.toggle('on', on); p.classList.toggle('hidden', !on); });
-  if (t === 'up') openUpgrader();                // инициализирует колесо, подгружает подарки
+  if (t === 'up') openUpgrader();                
   if (t === 'cases' && !casesList.length) loadCases();
   if (t === 'prof') { renderProfileInventory(); if (window.WXG) WXG.refreshAlways(); queueSync(0); }
 }
@@ -2739,18 +2720,18 @@ function nearest(x) {
   tabs.forEach((t, i) => { const r = t.getBoundingClientRect(), dd = Math.abs(x - (r.left + r.width / 2)); if (dd < d) { d = dd; b = i; } });
   return b;
 }
-function followPill(x) {                          // пилюля того же размера, что вкладка, едет за пальцем и не выходит за края
+function followPill(x) {                          
   const n = nav.getBoundingClientRect(), g = geo(0), w = Math.max(0, g.w - 8);
   const c = Math.max(w / 2 + 4, Math.min(n.width - w / 2 - 4, x - n.left));
   pill.style.width = w + 'px'; pill.style.left = (c - w / 2) + 'px';
-  const abs = n.left + c;                         // центр пилюли в координатах экрана
-  tabs.forEach((t) => {                           // вкладки под пилюлей подсвечиваем, чтобы подписи читались
+  const abs = n.left + c;                         
+  tabs.forEach((t) => {                           
     const r = t.getBoundingClientRect();
     t.classList.toggle('under', Math.abs(r.left + r.width / 2 - abs) < r.width * 0.75);
   });
   return abs;
 }
-function navFinish(e, cancelled) {                // единая точка завершения: вызывается один раз
+function navFinish(e, cancelled) {                
   if (!navDown) return;
   const d = navDown; navDown = null;
   nav.classList.remove('hold'); pill.classList.remove('drag', 'catchup');
@@ -2772,7 +2753,7 @@ nav.addEventListener('pointermove', (e) => {
   if (!navDown || e.pointerId !== navDown.id) return;
   if (!navDown.moved && Math.abs(e.clientX - navDown.x0) > 8) {
     navDown.moved = true;
-    pill.classList.add('drag', 'catchup');         // первые 140 мс пилюля плавно «догоняет» палец, без прыжка
+    pill.classList.add('drag', 'catchup');         
     clearTimeout(navFinish.t);
     navFinish.t = setTimeout(() => pill.classList.remove('catchup'), 140);
   }
@@ -2790,17 +2771,17 @@ if (window.ResizeObserver) new ResizeObserver(() => { if (!navDown) place(cur); 
 addEventListener('resize', () => { if (!navDown) place(cur); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) navFinish(null, true); else { queueSync(200); paySync(); } });
 
-/* ---- старт ---- */
+
 if (!tg || !tg.initData) setTimeout(() => showMessage(NO_TG), 600);
-pill.style.transition = 'none';          // первый показ без «выезда» пилюли из угла
+pill.style.transition = 'none';          
 place(cur);
 show(cur);
-requestAnimationFrame(() => requestAnimationFrame(() => { pill.style.transition = ''; }));                                        // открывает апгрейдер
+requestAnimationFrame(() => requestAnimationFrame(() => { pill.style.transition = ''; }));                                        
 if (window.WXG) WXG.onPrices = () => { if (casesList.length) renderCases(false); };
 loadCases();
 bootPlayer().then(() => { if (window.WXG) WXG.refreshAlways(); paySync(); });
 
-/* поле ввода в шторке не прячется под клавиатурой (iOS) */
+
 if (window.visualViewport) {
   const kb = () => { const v = visualViewport; document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - v.height - v.offsetTop) + 'px'); };
   visualViewport.addEventListener('resize', kb); visualViewport.addEventListener('scroll', kb);
