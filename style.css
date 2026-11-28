@@ -11,7 +11,7 @@ h2{font:800 15px Montserrat;letter-spacing:.12em;color:var(--mu);margin:0 0 12px
 .btn{width:100%;border:0;border-radius:20px;padding:16px;font:800 16px Montserrat;color:#1a1100;background:linear-gradient(90deg,var(--gold),var(--or));margin-top:6px}
 .btn:disabled{opacity:.4}.btn:active{transform:scale(.98)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-/* нижняя панель */
+
 #nav.hold{transform:scale(1.02)}
 .tabs{position:absolute;inset:0;display:flex;z-index:1}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 12.5px Roboto;color:#a9a9ae;transition:color .2s;min-width:0}
@@ -22,7 +22,7 @@ h2{font:800 15px Montserrat;letter-spacing:.12em;color:var(--mu);margin:0 0 12px
  transition:left .4s cubic-bezier(.3,1.2,.5,1),width .3s ease,transform .25s ease,background .2s}
 #pill.drag{transition:width .25s ease,transform .25s ease,background .2s;transform:scale(1.06);background:linear-gradient(180deg,#7d6243,#5c4830)}
 
-/* ===== интеграция ===== */
+
 input,textarea{user-select:text;-webkit-user-select:text}
 .page.hidden{display:none!important}
 .page{padding-top:calc(var(--top) + 8px)}
@@ -48,7 +48,7 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .rw-art img{width:100%;height:100%;object-fit:cover}
 .rw-name{font:800 20px Montserrat}.rw-price{color:var(--gold);font-weight:800;margin:4px 0 12px}
 
-/* ===== апгрейдер (перенесён из WXS Game) ===== */
+
 @keyframes wxsSheetIn { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes upgHotPulse { 0%,100% { opacity: .5; } 50% { opacity: 1; } }
 @keyframes upgResultReveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -736,13 +736,13 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .upg-rotor.upg-ghost svg{ filter: none; }
 .upg-stack.is-spinning .upg-ghost{ will-change: transform, opacity; }
 #upgPlayBtn:disabled{ opacity: 1; }
-/* ===== апгрейдер: единый режим ===== */
+
 .wxs-upg-switch{justify-content:flex-end}
 #upgraderPage .wxs-stake-box{margin:6px 0 16px;padding:14px 10px 12px}
 .wxs-tether{display:block;width:100%;height:100%}.wxs-tether svg{display:block;width:100%;height:100%}
 #upgraderPage .wxs-stake-slot{min-height:132px}
 
-/* ===== шторка «ТВОЯ СТАВКА» ===== */
+
 .stk{position:fixed;inset:0;z-index:60}
 .stk[hidden]{display:none}
 .stk-back{position:absolute;inset:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:opacity .25s ease}
@@ -771,7 +771,7 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .stk-empty{text-align:center;color:#8d8d93;padding:34px 8px;font-weight:700}
 .stk-ok{flex:none;margin:0}
 
-/* карточки «ТВОЯ СТАВКА → АПГРЕЙД ДО» */
+
 #upgraderPage .wxs-stake-slot{
     appearance:none;-webkit-appearance:none;color:#f1efe9;font-family:inherit;
     background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
@@ -786,7 +786,7 @@ input,textarea{user-select:text;-webkit-user-select:text}
 
 .stk-ok[hidden]{display:none!important}
 
-/* ===== liquid glass: верхняя и нижняя панели ===== */
+
 :root{
  --safe-t:calc(env(safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));
  --top:calc(var(--safe-t) + 78px);
@@ -798,7 +798,7 @@ input,textarea{user-select:text;-webkit-user-select:text}
  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 0 22px rgba(255,255,255,.05),0 12px 32px rgba(0,0,0,.5);
  isolation:isolate;overflow:hidden
 }
-#top::before,#nav::before{                     /* блик «стекла» */
+#top::before,#nav::before{                     
  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
  background:radial-gradient(120% 140% at 12% -30%,rgba(255,255,255,.28),rgba(255,255,255,0) 52%),
             linear-gradient(115deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%,rgba(255,255,255,.05))
@@ -813,13 +813,13 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .tbal{font:800 15px Montserrat,Arial,sans-serif;color:var(--gold);padding:10px 15px;border-radius:22px;white-space:nowrap;
  background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 #pill{z-index:0}
-/* плавное затухание контента под нижней панелью */
+
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 118px);z-index:9;pointer-events:none;
  background:linear-gradient(180deg,rgba(7,8,12,0),rgba(7,8,12,.88) 70%)}
 .page{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}
 #upgraderPage{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 128px)!important}
 
-/* уведомление: полностью прячется и не залезает под шапку Telegram */
+
 #toast{position:fixed;left:50%;top:calc(var(--safe-t) + 78px);z-index:2000;max-width:calc(100vw - 32px);
  padding:12px 18px;border-radius:20px;font-weight:700;text-align:center;white-space:pre-line;color:var(--tx);
  background:rgba(30,30,34,.78);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
@@ -831,7 +831,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(sa
 #toast.deposit{min-width:230px;padding:15px 20px;border-color:rgba(54,220,132,.45);color:#67f0a3;
  background:rgba(13,45,31,.9);box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 22px rgba(45,219,124,.18);}
 
-/* ===== нижняя панель: без дерганья и перекрытий при перетаскивании ===== */
+
 #nav.hold{transform:none}
 .tab{transition:color .12s ease}
 .tab svg{transition:none}
@@ -842,7 +842,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(sa
  transition:width .2s ease,background .15s ease}
 #pill.drag.catchup{transition:left .12s ease-out,width .2s ease,background .15s ease}
 
-/* ===== мобильная шлифовка ===== */
+
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 html,body{height:100dvh}
 img{-webkit-user-drag:none;-webkit-touch-callout:none}
@@ -871,7 +871,7 @@ button{font-family:inherit}
 #toast{right:auto;bottom:auto;margin:0;height:auto;overflow:visible;width:max-content;max-width:calc(100vw - 32px)}
 @media (prefers-reduced-motion:reduce){.reward[open],.wxs-sheet::backdrop,.reward::backdrop,.page.on{animation:none}}
 
-/* ===== вкладка кейсов ===== */
+
 #p-cases{padding-left:14px;padding-right:14px}
 .cs-tabs{display:flex;gap:22px;margin:4px 6px 16px}
 .cs-tabs button{appearance:none;background:none;border:0;padding:4px 0;font:800 24px/1.1 Montserrat,Arial,sans-serif;color:#5b5d65;transition:color .25s ease,transform .15s ease;-webkit-tap-highlight-color:transparent}
@@ -894,7 +894,7 @@ button{font-family:inherit}
 .cs-name{position:absolute;z-index:3;left:10px;right:10px;bottom:13px;text-align:center;font:700 14px/1.1 Montserrat,Arial,sans-serif;text-shadow:0 2px 8px #000}
 .cs-new{position:absolute;z-index:3;left:-34px;bottom:18px;width:130px;padding:4px 0;text-align:center;text-decoration:none;transform:rotate(45deg);background:#e0202e;font:800 11px Montserrat,Arial,sans-serif;letter-spacing:.06em}
 
-/* ===== шторка кейса ===== */
+
 .cv{height:min(90dvh,780px);max-height:none;padding:8px 14px 0;overflow:hidden;display:block}
 .cv[open]{display:flex;flex-direction:column}
 .cv.closing,.rwd.closing{animation:cvOut .26s cubic-bezier(.4,0,1,1) forwards}
@@ -936,7 +936,7 @@ button{font-family:inherit}
 @keyframes cvSpin{to{transform:rotate(360deg)}}
 .cv-go.ghost{margin-top:8px;background:rgba(255,255,255,.08);box-shadow:none}
 
-/* ===== «Поздравляем!» ===== */
+
 .rwd{height:fit-content;max-height:80dvh;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 .rwd-list{display:grid;gap:12px;padding:14px;border-radius:22px;background:#1d1f24;margin-bottom:12px;max-height:44dvh;overflow:auto}
 .rwd-row{display:flex;align-items:center;gap:12px;animation:rwdIn .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 110ms)}
@@ -956,7 +956,7 @@ button{font-family:inherit}
 .cv-go[hidden]{display:none}
 
 
-/* ===== апгрейдер: обычные подарки без фона и без обрезки ===== */
+
 .wxs-gift-img,.wxs-item-img,.wxs-stake-img,.wxs-gift-art{background:none!important;box-shadow:none!important}
 .wxs-gift-img img,.wxs-item-img img,.wxs-stake-img img,.wxs-gift-art img{object-fit:contain!important;border-radius:0!important;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
 .wxs-gift-art{border-radius:0!important;overflow:visible!important}
@@ -964,21 +964,18 @@ button{font-family:inherit}
 .wxs-stake-slot:not(.is-empty) .wxs-stake-img{border-radius:0;overflow:visible}
 
 
-/* ===================================================================
-   ЕДИНЫЙ СТИЛЬ (как во вкладке «Кейсы»): тёмные карточки r26, синий акцент,
-   кнопки-таблетки, плавное появление. Подключено в самом конце файла.
-   =================================================================== */
+
 :root{--ac:#3b82f6;--ac2:#2f7bff;--sf:#1a1c21;--sf2:#1d1f24;--sf3:#23252b}
 .page{padding-left:14px;padding-right:14px}
 
-/* ---------- карточки ---------- */
+
 .wheel-card,.card{position:relative;overflow:hidden;isolation:isolate;border:0;border-radius:26px;background:linear-gradient(180deg,#22242a,#17181c)}
 .wheel-card::after,.card.prof::after{content:"";position:absolute;left:8%;right:8%;bottom:0;height:3px;border-radius:3px;background:var(--ac);box-shadow:0 0 18px 2px var(--ac);opacity:.9;pointer-events:none}
 .upg-slider-card,.upg-panel,.wxs-stake-box{background:var(--sf2)!important;border:0!important;box-shadow:none!important;border-radius:22px;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .stats{background:var(--sf2);border-radius:22px}
 .stats small{color:#8d8f98}
 
-/* ---------- кнопки: как «Открыть» в кейсах ---------- */
+
 .mines-main-btn,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;padding:0 16px;border:0;border-radius:999px;background:var(--ac2);color:#fff;
  font:700 17px/1 Roboto,Arial,sans-serif;letter-spacing:0;box-shadow:0 8px 26px rgba(47,123,255,.35)}
 .btn{margin-top:8px}
@@ -989,18 +986,18 @@ button{font-family:inherit}
 .wxs-inv-btn{border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.07);color:#fff;font:600 14px/1 Roboto,Arial,sans-serif;padding:11px 16px}
 .wxs-inv-btn b{background:var(--ac);color:#fff}
 
-/* ---------- акцент: золото → синий ---------- */
+
 .upg-slider-heading output{color:var(--ac)}
 .upg-glass-rail{background:linear-gradient(90deg,#2f7bff,#3b82f6 60%,#7ab0ff)}
 .wxs-stake-slot em,.wxs-stake-arrow{color:var(--ac)}
 .wxs-stake-slot small{color:#6b6d76}
 .upg-live-dot{background:var(--ac)}
 
-/* ---------- слоты ставки и цели ---------- */
+
 .wxs-stake-slot{border-radius:18px;background:var(--sf3);border:1px solid rgba(255,255,255,.05);transition:transform .18s ease,box-shadow .25s ease}
 .wxs-stake-slot:active{transform:scale(.97)}
 
-/* ---------- шторки (каталог, инвентарь, ставка) ---------- */
+
 .wxs-sheet{background:linear-gradient(180deg,#1f2025,#0f1013);border:0}
 .wxs-sheet h2{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.06);font:600 16px/1 Roboto,Arial,sans-serif}
 .wxs-sheet header p{margin:8px 0 0 6px;color:#6b6d76}
@@ -1016,7 +1013,7 @@ button{font-family:inherit}
 .wxs-item h3{font:700 20px/1.1 Montserrat,Arial,sans-serif}
 .wxs-item-price{color:var(--ac)}
 
-/* ---------- шторка «Твоя ставка» ---------- */
+
 .stk-panel{background:linear-gradient(180deg,#1f2025,#0f1013);border:0}
 .stk-tabs{border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06)}
 .stk-tabs button{border-radius:999px;font:600 16px Roboto,Arial,sans-serif;color:#b5b7bf;transition:background .3s cubic-bezier(.3,1.2,.4,1),color .25s,box-shadow .3s}
@@ -1025,20 +1022,18 @@ button{font-family:inherit}
 .stk-input:focus-within{border-color:var(--ac)}
 .stk-ok{margin:0}
 
-/* ---------- появление экранов: как у карточек кейсов ---------- */
+
 .page.on .upg-card>*,.page.on .prof,.page.on .stats,.page.on>.btn{animation:csIn .45s cubic-bezier(.2,.8,.2,1) both}
 .page.on .upg-card>:nth-child(2){animation-delay:40ms}.page.on .upg-card>:nth-child(3){animation-delay:80ms}.page.on .upg-card>:nth-child(4){animation-delay:120ms}
 .page.on .stats{animation-delay:50ms}.page.on>.btn:nth-of-type(1){animation-delay:100ms}.page.on>.btn:nth-of-type(2){animation-delay:140ms}
 @media (prefers-reduced-motion:reduce){.wxs-gift-card,.page.on .upg-card>*,.page.on .prof,.page.on .stats,.page.on>.btn{animation:none}}
 
 
-/* ===================================================================
-   ПРАВКИ: синий слайдер, без подписи шанса, насыщенный контрастный стиль
-   =================================================================== */
+
 :root{--bg:#04050a;--tx:#fff;--mu:#b4b8c6;--ac:#2f8cff;--ac2:#1f7aff;--sf:#13151c;--sf2:#171a22;--sf3:#1e222c;
  --win:#1fe56f;--lose:#ff3347;--gold:#ffd400}
 html,body{background:var(--bg)}
-/* слайдер шанса: синий; подпись «Шанс победы» и значение убраны */
+
 .upg-slider-heading{display:none!important}
 .upg-glass-rail{background:linear-gradient(90deg,#1f6bff,#2f8cff 55%,#5cc0ff)!important}
 .upg-glass-rail i{background:linear-gradient(90deg,#1f6bff,#2f8cff)!important}
@@ -1047,7 +1042,7 @@ html,body{background:var(--bg)}
 .upg-slider-control.is-drag .upg-liquid-thumb{box-shadow:0 4px 12px #000b,0 0 22px rgba(47,140,255,.9),inset 0 1px 2px #fff!important}
 .upg-slider::-webkit-slider-thumb{background:linear-gradient(145deg,#8ccbff,#2f8cff 58%,#1558e6)!important}
 .upg-slider::-moz-range-thumb{background:#2f8cff!important}
-/* контраст и «сочность» */
+
 .wheel-card,.card,.cs-card::before{background:linear-gradient(180deg,#242832,#10121a)!important}
 .cs-card::before{background:radial-gradient(95% 75% at 50% 112%,color-mix(in srgb,var(--c1) 85%,transparent),transparent 72%),linear-gradient(180deg,#262a34,#12141a)!important}
 .cs-card::after{box-shadow:0 0 22px 3px var(--c1)!important;opacity:1!important}
@@ -1059,21 +1054,21 @@ html,body{background:var(--bg)}
 .cs-chip{background:rgba(0,0,0,.65);color:#fff}
 img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 
-/* шторки: свайп вниз без глитчей */
+
 .wxs-sheet,.cv-scroll,.rwd-list,.wxs-gift-grid{overscroll-behavior:contain}
 .wxs-sheet-grip,.cv-top,.wxs-sheet header{touch-action:none}
 .wxs-sheet-grip{position:relative}
 .wxs-sheet-grip::after{content:"";position:absolute;left:-60px;right:-60px;top:-12px;bottom:-14px}
 .wxs-sheet.swiped::backdrop{opacity:0;transition:opacity .22s}
 
-/* ===== слайдер шанса: новый синий вид; в режиме «свой подарок» он активен и подбирает цель ===== */
+
 #upgraderPage.gift-stake .upg-slider-card{opacity:1!important;pointer-events:auto!important}
 .upg-slider-card{background:linear-gradient(180deg,#171b27,#10131c)!important;border:1px solid rgba(47,140,255,.32)!important;
  box-shadow:0 10px 30px rgba(31,107,255,.2),inset 0 1px 0 rgba(255,255,255,.06)!important;border-radius:26px!important}
 .upg-glass-rail{top:calc(50% - 7px)!important;height:14px!important;border-radius:99px!important;
  background:linear-gradient(90deg,#1648d8,#2f8cff 60%,#6fd0ff)!important;
  box-shadow:0 0 18px rgba(47,140,255,.55),inset 0 1px 2px rgba(255,255,255,.35)!important}
-.upg-glass-rail i{background:#0d1019!important;box-shadow:inset 0 2px 5px #000c!important}   /* перекрывает незаполненную часть */
+.upg-glass-rail i{background:#0d1019!important;box-shadow:inset 0 2px 5px #000c!important}   
 .upg-liquid-thumb{width:34px!important;height:34px!important;border-radius:50%!important;
  background:radial-gradient(circle at 35% 30%,#fff,#d6eaff 45%,#78b8ff)!important;border:4px solid #1f6bff!important;
  box-shadow:0 0 0 5px rgba(47,140,255,.22),0 6px 16px rgba(0,0,0,.65),0 0 22px rgba(47,140,255,.85)!important;
@@ -1082,35 +1077,35 @@ img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 .upg-slider-control.is-drag .upg-liquid-thumb{transform:translate(-50%,-50%) scale(1.14)!important;
  box-shadow:0 0 0 8px rgba(47,140,255,.28),0 8px 20px rgba(0,0,0,.7),0 0 30px rgba(47,140,255,1)!important}
 
-/* ===================== v2: зазор, плавность, свайпы ===================== */
 
-/* --- зазор под плашкой названия кейса убран --- */
+
+
 .cv .wxs-sheet-grip{margin:0 auto 6px;touch-action:none}
-.cv .wxs-sheet-grip::after{left:-140px;right:-140px;top:-10px;bottom:-12px}   /* удобная зона захвата язычка */
+.cv .wxs-sheet-grip::after{left:-140px;right:-140px;top:-10px;bottom:-12px}   
 .cv-top{margin:0 0 4px;touch-action:auto}
 .cv-scroll{padding-top:0;scroll-behavior:auto}
-.cv-h{top:0;margin:0 -14px;padding:10px 16px 8px;background:#1d1d22}           /* сплошной фон: контент не просвечивает */
+.cv-h{top:0;margin:0 -14px;padding:10px 16px 8px;background:#1d1d22}           
 .cv-h::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;pointer-events:none;background:linear-gradient(#1d1d22,rgba(29,29,34,0))}
 .cv-grid .cv-it{content-visibility:visible}
 
-/* --- шторки: плавный выезд без «отскока», плавное закрытие --- */
+
 .wxs-sheet[open]{animation:sheetIn .4s cubic-bezier(.22,.9,.3,1)}
 @keyframes sheetIn{from{transform:translate3d(0,100%,0)}}
 .wxs-sheet.closing,.cv.closing,.rwd.closing{animation:cvOut .3s cubic-bezier(.3,.6,.35,1) forwards}
 @keyframes cvOut{to{transform:translate3d(0,100%,0)}}
 @keyframes fadeOut{to{opacity:0}}
-/* размытие вернул; оптимизация: радиус поменьше + плавает только прозрачность, фон за шторкой статичен */
+
 .wxs-sheet::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:fadeIn .3s ease}
 .wxs-sheet.closing::backdrop{animation:fadeOut .3s ease forwards}
 .wxs-sheet.swiped::backdrop{opacity:0;transition:opacity .28s ease}
 
-/* --- нижняя панель и «пилюля»: без дерганья и перелётов --- */
+
 #pill{transition:left .34s cubic-bezier(.25,.8,.25,1),width .3s cubic-bezier(.25,.8,.25,1),background .2s ease}
 #pill.drag{transition:width .2s ease,background .15s ease}
 #pill.drag.catchup{transition:left .12s ease-out,width .2s ease,background .15s ease}
 #nav{transition:transform .22s cubic-bezier(.25,.8,.25,1)}
 
-/* --- убраны пружинные «перелёты» --- */
+
 .cv-qthumb{transition:transform .3s cubic-bezier(.25,.8,.25,1)}
 .cv-reels{transition:height .35s cubic-bezier(.25,.8,.25,1)}
 .cv-row{transition:opacity .28s ease,transform .35s cubic-bezier(.25,.8,.25,1)}
@@ -1120,13 +1115,12 @@ img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 .rwd-row{animation-timing-function:cubic-bezier(.22,.9,.3,1)}
 .stk-panel{transition:transform .3s cubic-bezier(.22,.9,.3,1),bottom .2s ease}
 
-/* --- цветовой фильтр: один на барабан / сетку вместо отдельного на каждую картинку ---
-   (десятки мелких фильтров → 3 слоя на GPU, лента просто едет внутри слоя) */
+
 .cv-it img{filter:none}
 .cv-track{filter:saturate(1.3) contrast(1.06);transform:translateZ(0)}
 .cv-grid{filter:saturate(1.3) contrast(1.06)}
 
-/* --- общая плавность прокрутки и нажатий --- */
+
 .page,.cv-scroll,.rwd-list,.wxs-gift-grid,.stk-body{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .btn,.mines-main-btn,.cv-go,.cs-card,.case{transition-timing-function:cubic-bezier(.25,.8,.25,1)}
 .wxs-sheet{will-change:auto}
@@ -1137,7 +1131,7 @@ img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 }
 
 
-/* ===== пополнение: плюс в шапке + шторка (визуал) ===== */
+
 .tbal{display:flex;align-items:center;gap:8px;padding:4px 15px 4px 4px}
 .tb-plus{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--ac2);box-shadow:0 4px 14px rgba(47,123,255,.5);transition:transform .15s ease,filter .15s ease}
 .tb-plus:active{transform:scale(.88);filter:brightness(.92)}
@@ -1186,13 +1180,13 @@ img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 
 .wxs-withdraw-art{width:min(58vw,190px);margin:4px auto 0}.wxs-withdraw-gift{margin:-4px 0 10px;text-align:center;color:#f4d269;font:700 15px/1.25 Roboto,Arial,sans-serif}.wxs-ref-progress{margin:4px 0 12px;text-align:center;color:#d9dce4;font:600 16px/1.2 Roboto,Arial,sans-serif}.wxs-ref-dots{display:flex;gap:10px;justify-content:center;margin-top:11px}.wxs-ref-dots i{width:36px;height:9px;border-radius:99px;background:#3c4050}.wxs-ref-dots i.done{background:#2f8cff;box-shadow:0 0 12px rgba(47,140,255,.6)}.wxs-withdraw-rules{display:grid;gap:13px;margin:4px 0 16px;padding:0;list-style:none;color:#c5cad5;font:15px/1.4 Roboto,Arial,sans-serif;counter-reset:item}.wxs-withdraw-rules li{position:relative;padding-left:38px}.wxs-withdraw-rules li::before{content:counter(item);counter-increment:item;position:absolute;left:0;top:0;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#168fe1;color:#fff;font:800 14px/1 Roboto,Arial,sans-serif}.wxs-withdraw-submit{width:100%;margin-top:9px}
 
-/* окно подарков: язычок и шапка («назад / заголовок / ×») всегда видны, скроллится только контент */
+
 #wxsGiftDialog[open]{ display:flex; flex-direction:column; overflow:hidden; }
 #wxsGiftDialog .wxs-sheet-grip,#wxsGiftDialog header,#wxsGiftDialog input[type="search"],#wxsGiftDialog #wxsGiftRetry{ flex:none; }
 #wxsGiftDialog #wxsGiftItem:not([hidden]),#wxsGiftDialog #wxsGiftList:not([hidden]),#wxsGiftDialog #wxsGiftEmpty:not([hidden]){ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 #wxsGiftDialog #wxsGiftItem:not([hidden]){ align-content:start; padding-bottom:4px; }
 
-/* ---- апгрейдер: NFT в рамке по центру колеса, синяя тема ---- */
+
 .upg-center > .upg-emblem,.upg-center > .upg-center-value,.upg-center > .upg-center-coef,.upg-center > .upg-center-caption{ display:none !important; }
 .upg-center > .upg-nft{
   position:absolute; left:50%; top:50%; right:auto; transform:translate(-50%,-50%);
@@ -1210,21 +1204,21 @@ img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 .upg-rotor svg{ filter:drop-shadow(0 0 5px rgba(255,200,0,.55)); }
 .upg-stack.is-spinning .upg-rotor svg{ filter:drop-shadow(0 0 11px rgba(255,205,0,.95)); }
 
-/* ---- апгрейдер: превью nft.png вместо серого подарка, цель съезжает вниз, шанс — над ней ---- */
+
 .upg-center > .upg-nft{
   transition: top .42s cubic-bezier(.22,.9,.3,1), width .42s cubic-bezier(.22,.9,.3,1), height .42s cubic-bezier(.22,.9,.3,1);
 }
 .upg-nft img{ transition: opacity .25s ease; }
 
-/* без цели: рамка с nft.png по центру, нажатие открывает каталог */
+
 #upgraderPage.gift-mode .upg-center.gift-empty > .wxs-gift-pick{ top: 50cqw; width: 35cqw; height: 35cqw; }
 
-/* цель выбрана: nft.png заменяется на цель, рамка уменьшается и уезжает ниже */
+
 #upgraderPage.gift-mode .upg-center:not(.gift-empty) > .upg-nft{ top: 59.5cqw; width: 24cqw; height: 24cqw; }
 #upgraderPage.gift-mode .upg-center:not(.gift-empty) > .upg-nft img{ opacity: 0; }
 #upgraderPage.gift-mode .upg-center:not(.gift-empty) > .wxs-gift-pick{ top: 59.5cqw; width: 18cqw; height: 18cqw; }
 
-/* шанс апгрейда — над целью */
+
 .upg-center > .upg-chance{
   display: none; top: 30.5cqw; pointer-events: none;
   justify-content: center; align-items: flex-start; line-height: 1;
@@ -1274,7 +1268,7 @@ img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 .channel-gate-note{min-height:20px;margin:0;text-align:center;color:#8e929d;font:500 13px/1.35 Roboto,Arial,sans-serif;}
 .channel-gate-note.error{color:#ff7777;}
 
-/* Профиль: короткая статистика сверху, данные игрока — отдельной карточкой. */
+
 #p-prof{padding-top:calc(var(--top) + 16px);}
 .profile-title{margin:0 4px 9px;font:800 13px/1 Montserrat,Arial,sans-serif;letter-spacing:.09em;color:#8d919c;}
 .stats-compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;overflow:hidden;border-radius:22px;}
@@ -1285,7 +1279,7 @@ img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 #p-prof .prof{margin-bottom:14px;padding:15px 16px;border-radius:22px;}
 #p-prof .av{width:58px;height:58px;font-size:23px;}
 
-/* Нижняя навигация: один синий стиль без смены формы и заливки иконок. */
+
 #pill{background:linear-gradient(180deg,#4a9cff,#1764dc);border-color:rgba(152,205,255,.56);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 6px 20px rgba(20,104,255,.32);}
 #pill.drag{background:linear-gradient(180deg,#5aa8ff,#1c6fe8);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 6px 20px rgba(20,104,255,.38);}
 .tab svg,.tab.on svg{fill:none!important;}
