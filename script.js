@@ -1253,6 +1253,7 @@ function upgSyncBetInput() {
                     referral = state.referral || referral;
                     inventoryLoaded = true;
                     if (stakeId && !stakeItem()) stakeId = null;
+                    G.onInventory?.(inventory);
                 }
                 liveReady = true;
                 lastErr = '';
@@ -1540,6 +1541,7 @@ function upgSyncBetInput() {
     G.refresh = () => { if (G.on) refreshLive(); };
     G.refreshAlways = () => refreshLive();
     G.imageFor = imageFor; G.giftBy = giftBy; G.money = money;
+    G.profileItems = () => inventory.slice(0, 6);
     G.openInventory = () => openDialog('inventory');
     G.upgradeWith = async (id) => {                      // подарок только что выпал — ждём, пока он появится в инвентаре
         if (!inventory.some((g) => g.id === id)) await refreshLive();
@@ -2501,6 +2503,19 @@ rwDlg.addEventListener('click', (e) => { if (e.target === rwDlg && outside(rwDlg
 rwDlg.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(rwDlg); });
 
 /* ---- профиль ---- */
+function renderProfileInventory() {
+  const grid = $('#profileInvGrid'), empty = $('#profileInvEmpty'), count = $('#giftCount');
+  if (!grid || !empty || !count) return;
+  const items = window.WXG?.profileItems?.() || [];
+  count.textContent = window.WXG ? WXG.count() : '—';
+  grid.replaceChildren(...items.map((gift) => {
+    const el = document.createElement('span'); el.className = 'profile-inv-gift';
+    try { el.append(WXG.imageFor(gift, true)); } catch (_) { el.textContent = '🎁'; }
+    return el;
+  }));
+  empty.hidden = items.length > 0;
+}
+if (window.WXG) WXG.onInventory = renderProfileInventory;
 $('#openInv').onclick = () => WXG.openInventory();
 /* ---- пополнение: xRocket / CryptoBot / TON (TonConnect). Деньги считает ТОЛЬКО сервер ---- */
 const PAY_URL = SUPABASE_URL + '/functions/v1/payments';
@@ -2716,7 +2731,7 @@ function show(i) {
   $$('.page').forEach((p) => { const on = p.id === PAGES[t]; p.classList.toggle('on', on); p.classList.toggle('hidden', !on); });
   if (t === 'up') openUpgrader();                // инициализирует колесо, подгружает подарки
   if (t === 'cases' && !casesList.length) loadCases();
-  if (t === 'prof') { $('#giftCount').textContent = window.WXG ? WXG.count() : '—'; if (window.WXG) WXG.refreshAlways(); queueSync(0); }
+  if (t === 'prof') { renderProfileInventory(); if (window.WXG) WXG.refreshAlways(); queueSync(0); }
 }
 window.goUpgrader = () => { const i = tabs.findIndex((t) => t.dataset.t === 'up'); if (i < 0) return; cur = i; hoverIdx = i; place(cur); show(cur); };
 function nearest(x) {
