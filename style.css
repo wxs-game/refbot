@@ -1254,3 +1254,5 @@ img,canvas,svg image{filter:saturate(1.3) contrast(1.06)}
 @media (prefers-reduced-motion: reduce){
   .upg-center > .upg-nft, .upg-nft img, .upg-center > .upg-chance, .upg-chance-v{ transition: none; }
 }
+
+.wxs-sheet header{position:sticky;top:-8px;z-index:12;padding:10px 0 12px;margin-bottom:4px;background:linear-gradient(180deg,#1f2025 82%,rgba(31,32,37,0));}
