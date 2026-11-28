@@ -56,12 +56,6 @@
  </main>
 
  <section class="page hidden" id="p-prof">
-  <h2 class="profile-title">Статистика</h2>
-  <div class="card stats stats-compact">
-   <div><small>Оборот</small><b id="stTurn">0.00 $</b></div>
-   <div><small>Ставок</small><b id="stBets">0</b></div>
-   <div><small>Макс. коэф.</small><b id="stMax">x0.00</b></div>
-  </div>
   <h2 class="profile-title">Профиль</h2>
   <div class="card prof">
    <div class="av" id="av">?</div>
@@ -70,7 +64,18 @@
     <div class="muted" id="uh"></div>
    </div>
   </div>
-  <button class="btn" id="openInv" type="button">Инвентарь <span id="giftCount">—</span></button>
+  <h2 class="profile-title">Статистика</h2>
+  <div class="card stats stats-compact">
+   <div><small>Оборот</small><b id="stTurn">0.00 $</b></div>
+   <div><small>Ставок</small><b id="stBets">0</b></div>
+   <div><small>Макс. коэф.</small><b id="stMax">x0.00</b></div>
+  </div>
+  <h2 class="profile-title">Инвентарь</h2>
+  <button class="card profile-inventory" id="openInv" type="button" aria-label="Открыть инвентарь">
+   <span class="profile-inv-head"><b>Мои подарки</b><em id="giftCount">—</em></span>
+   <span class="profile-inv-grid" id="profileInvGrid"></span>
+   <span class="profile-inv-empty" id="profileInvEmpty">Подарков пока нет</span>
+  </button>
  </section>
 
  <dialog id="reward" class="wxs-sheet rwd" aria-labelledby="rwTitle">
@@ -182,6 +187,6 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.0.0/dist/tonconnect-ui.min.js"></script>
-<script src="script.js?v=rocketup-20261128-4"></script>
+<script src="script.js?v=rocketup-20261128-5"></script>
 </body>
 </html>
