@@ -1756,13 +1756,60 @@ function upgSyncBetInput() {
         ['Ваш друг должен открыть кейс по Вашей реферальной ссылке.', 'Реферал засчитывается если у него есть Telegram Premium или NFT-подарок в профиле.', 'После 4 валидных рефералов вывод подарка станет доступным. Открывать кейс "Реферальный" можно 1 раз в 7 дней.'].forEach((text) => { const li = document.createElement('li'); li.textContent = text; rules.append(li); });
         const invite = document.createElement('button'); invite.type = 'button'; invite.className = 'wxs-invite'; invite.textContent = 'Пригласить друзей'; invite.onclick = shareReferral;
         const submit = document.createElement('button'); submit.type = 'button'; submit.className = 'wxs-item-btn is-gold wxs-withdraw-submit'; submit.textContent = q >= need ? 'Вывести' : 'Нужно ещё ' + (need - q) + ' реферал(а)'; submit.disabled = q < need;
-        submit.onclick = async () => { if (busy || submit.disabled) return; busy = true; submit.disabled = true; try { const r = await rpc('gift_withdraw_request', { p_request: item.id }); if (!r.ok) return showMessage(r.error || 'Вывод пока недоступен'); await refreshLive(); view = 'inventory'; renderDialog(); } catch (_) { showMessage('Не удалось создать заявку на вывод. Попробуйте позже.'); } finally { busy = false; } };
+        submit.onclick = () => { if (!busy && !submit.disabled) { withdrawalFeeQueued = false; view = 'withdraw_fee'; renderDialog(); } };
         itemBox.replaceChildren(img, title, gift, progress, rules, invite, submit);
+    }
+
+    let withdrawalFeeQueued = false;
+    function renderWithdrawalFee() {
+        const item = inventory.find((i) => i.id === itemId);
+        if (!item || !isReferralGift(item)) { view = 'inventory'; return renderDialog(); }
+        const fee = 0.65, enough = currentBalance + 1e-9 >= fee;
+        const img = document.createElement('div'); img.className = 'wxs-item-img wxs-withdraw-art'; img.append(imageFor(item, false));
+        const title = document.createElement('h3'); title.textContent = 'Комиссия за вывод';
+        const gift = document.createElement('p'); gift.className = 'wxs-withdraw-gift'; gift.textContent = item.name + ' · ' + money(usd(item));
+        const details = document.createElement('div'); details.className = 'wxs-ref-progress';
+        const feeLine = document.createElement('b'); feeLine.textContent = '0.65 $ с баланса';
+        const info = document.createElement('p'); info.className = 'wxs-withdraw-gift';
+        info.textContent = enough
+            ? 'Средств достаточно. После подтверждения комиссия спишется, а подарок перейдёт в ожидание вывода.'
+            : withdrawalFeeQueued
+                ? 'Заявка ожидает пополнения. Как только на балансе будет 0.65 $, комиссия спишется автоматически.'
+                : 'Для подачи заявки нужно пополнить баланс минимум на 0.65 $.';
+        details.append(feeLine, info);
+        const submit = document.createElement('button'); submit.type = 'button'; submit.className = 'wxs-item-btn is-gold wxs-withdraw-submit';
+        submit.textContent = enough ? 'Оплатить 0.65 $ и вывести' : (withdrawalFeeQueued ? 'Пополнить баланс' : 'Поставить заявку и пополнить');
+        submit.onclick = async () => {
+            if (busy) return;
+            if (!enough && withdrawalFeeQueued) {
+                dlg.close();
+                document.getElementById('tpOpen')?.click();
+                return;
+            }
+            busy = true; submit.disabled = true;
+            try {
+                const r = await rpc('gift_withdraw_request', { p_request: item.id });
+                if (r.ok) {
+                    await refreshLive(); queueSync(0); view = 'inventory'; renderDialog();
+                    return;
+                }
+                if (r.error === 'withdrawal_fee_required') {
+                    withdrawalFeeQueued = true;
+                    await refreshLive();
+                    renderWithdrawalFee();
+                    return;
+                }
+                showMessage(r.error || 'Вывод пока недоступен');
+            } catch (_) {
+                showMessage('Не удалось создать заявку на вывод. Попробуйте позже.');
+            } finally { busy = false; submit.disabled = false; }
+        };
+        itemBox.replaceChildren(img, title, gift, details, submit);
     }
 
     function renderDialog() {
         const sub = $('wxsGiftSub');
-        const isItem = view === 'item' || view === 'withdraw';
+        const isItem = view === 'item' || view === 'withdraw' || view === 'withdraw_fee';
         const isInventory = view === 'inventory' || view === 'stake';
         const inventoryStatus = isInventory && (liveLoad && !inventoryLoaded ? 'Загружаем подарки…'
             : lastErr && !liveLoad ? 'Не удалось обновить инвентарь' : '');
@@ -1772,10 +1819,10 @@ function upgSyncBetInput() {
         list.hidden = isItem;
         search.hidden = isItem || (view !== 'catalog' && !visibleInventory().length);
         if (isItem) {
-            $('wxsGiftTitle').textContent = view === 'withdraw' ? 'Условия вывода' : 'Подарок';
+            $('wxsGiftTitle').textContent = view === 'withdraw' ? 'Условия вывода' : view === 'withdraw_fee' ? 'Вывод подарка' : 'Подарок';
             sub.textContent = '';
             empty.hidden = true;
-            return view === 'withdraw' ? renderWithdraw() : renderItem();
+            return view === 'withdraw' ? renderWithdraw() : view === 'withdraw_fee' ? renderWithdrawalFee() : renderItem();
         }
         const q = search.value.trim().toLocaleLowerCase();
         let items;
@@ -1828,13 +1875,13 @@ function upgSyncBetInput() {
 
     
     setInterval(async () => {
-        if (!dlg.open || (view !== 'withdraw' && view !== 'item') || busy) return;
-        try { await refreshLive(); if (dlg.open && (view === 'withdraw' || view === 'item')) renderDialog(); } catch (_) {}
+        if (!dlg.open || (view !== 'withdraw' && view !== 'withdraw_fee' && view !== 'item') || busy) return;
+        try { await refreshLive(); if (dlg.open && (view === 'withdraw' || view === 'withdraw_fee' || view === 'item')) renderDialog(); } catch (_) {}
     }, 4000);
 
     $('wxsGiftClose').addEventListener('click', () => dlg.close());
     retry.addEventListener('click', refreshLive);
-    back.addEventListener('click', () => { if (view === 'withdraw') { view = 'item'; renderDialog(); } else openDialog('inventory'); });
+    back.addEventListener('click', () => { if (view === 'withdraw' || view === 'withdraw_fee') { view = view === 'withdraw_fee' ? 'withdraw' : 'item'; renderDialog(); } else openDialog('inventory'); });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     search.addEventListener('input', () => { anchorUntil = 0; renderDialog(); });
     ['touchstart', 'wheel', 'pointerdown'].forEach((ev) => list.addEventListener(ev, () => { anchorUntil = 0; }, { passive: true }));
