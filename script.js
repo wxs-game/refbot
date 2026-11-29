@@ -1729,7 +1729,9 @@ function upgSyncBetInput() {
         withdraw.type = 'button'; withdraw.className = 'wxs-item-btn wxs-withdraw';
         if (waiting) { withdraw.disabled = true; withdraw.textContent = '◌  Ожидание…'; }
         else if (!withdrawable) { withdraw.disabled = true; withdraw.textContent = 'Вывести от 10 $'; }
-        else withdraw.addEventListener('click', async () => {
+        else if (referralGift) {
+            withdraw.addEventListener('click', () => { view = 'withdraw'; renderDialog(); });
+        } else withdraw.addEventListener('click', async () => {
             if (busy) return;
             busy = true; withdraw.disabled = true;
             try {
