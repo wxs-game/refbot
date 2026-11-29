@@ -1176,7 +1176,7 @@ function upgSyncBetInput() {
     const money = (v) => v == null ? '—' : (Math.round(v * 100) / 100).toFixed(2) + ' $';
     const moneyC = (c) => c == null ? '—' : money(c / 100);
     const UPG_MIN_STAKE = UPG_MIN_BET * 100;
-    const GIFT_CASH_MIN_CHANCE = 63;
+    const GIFT_CASH_MIN_CHANCE = UPG_MIN_CHANCE;   // денежная ставка от 1$ — шанс ограничен только общим минимумом
     const GIFT_WITHDRAW_MIN_CENTS = 1000;
     const stakeFor = (cents, chance) => Math.max(1, Math.ceil(cents * chance / 95));
     const sellCents = (g) => { const c = centsOf(g); return c == null ? null : Math.floor(c * 87 / 100); };
@@ -1583,7 +1583,7 @@ function upgSyncBetInput() {
             stake = Math.min(stake, stakeFor(t.offer.price_cents, UPG_MAX_CHANCE));
             if (!(stake > 0)) return showMessage('Введите ставку.');
             if (stake < UPG_MIN_STAKE) return showMessage('Минимальная ставка — 1 $.');
-            if (Math.floor(9500 * stake / t.offer.price_cents) < GIFT_CASH_MIN_CHANCE * 100) return showMessage('Для денежной ставки шанс должен быть не ниже 63%.');
+            if (Math.floor(9500 * stake / t.offer.price_cents) < GIFT_CASH_MIN_CHANCE * 100) return showMessage('Для этого подарка ставка от 1 $ даёт шанс ниже ' + UPG_MIN_CHANCE + '%. Выберите подарок подешевле.');
             if (stake / 100 > currentBalance + 1e-9) return showMessage('Недостаточно средств на балансе!');
             body = { p_request: crypto.randomUUID(), p_quote: t.offer.id, p_stake_cents: stake };
             cash = true;
@@ -2012,7 +2012,7 @@ function upgSyncBetInput() {
             }
             if (cents < UPG_MIN_STAKE) return showMessage('Для этого подарка ставка от 1 $ даёт шанс выше 90%. Выберите подарок подороже.');
             const minCashStake = stakeFor(t.cents, GIFT_CASH_MIN_CHANCE);
-            if (cents < minCashStake) return showMessage('Для этого подарка минимальная денежная ставка — ' + money(minCashStake / 100) + ' (шанс от 63%).');
+            if (cents < minCashStake) return showMessage('Для этого подарка минимальная денежная ставка — ' + money(minCashStake / 100) + ' (шанс от ' + GIFT_CASH_MIN_CHANCE + '%).');
         }
         stakeId = null;
         cashCents = cents;
