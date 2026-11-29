@@ -1648,7 +1648,7 @@ function upgSyncBetInput() {
         const price = document.createElement('em');
         price.textContent = money(usd(g));
         b.append(frame, name, price);
-        if (opts.waiting) { const status = document.createElement('span'); status.className = 'wxs-gift-wait'; status.textContent = '⌛ Ожидание'; b.append(status); b.disabled = true; }
+        if (opts.waiting) { const status = document.createElement('span'); status.className = 'wxs-gift-wait'; status.textContent = 'Ожидание'; b.append(status); b.disabled = true; }
         else if (opts.locked) { b.disabled = true; b.setAttribute('aria-label', g.name + ': недоступен для апгрейда'); }
         else b.addEventListener('click', onPick);
         return b;
