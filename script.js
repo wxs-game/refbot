@@ -1175,7 +1175,9 @@ function upgSyncBetInput() {
     const usd = (g) => { const c = centsOf(g); return c == null ? null : c / 100; };
     const money = (v) => v == null ? '—' : (Math.round(v * 100) / 100).toFixed(2) + ' $';
     const moneyC = (c) => c == null ? '—' : money(c / 100);
-    const UPG_MIN_STAKE = UPG_MIN_BET * 100;           
+    const UPG_MIN_STAKE = UPG_MIN_BET * 100;
+    const GIFT_CASH_MIN_CHANCE = 63;
+    const GIFT_WITHDRAW_MIN_CENTS = 1000;
     const stakeFor = (cents, chance) => Math.max(1, Math.ceil(cents * chance / 95));
     const sellCents = (g) => { const c = centsOf(g); return c == null ? null : Math.floor(c * 87 / 100); };
     const stakeItem = () => inventory.find((i) => i.id === stakeId) || null;
@@ -1448,7 +1450,7 @@ function upgSyncBetInput() {
         }
         upg.userChance = false;
         if (!t?.cents) return;
-        const clampChance = (v) => Math.max(UPG_MIN_CHANCE, Math.min(UPG_MAX_CHANCE, v));
+        const clampChance = (v) => Math.max(GIFT_CASH_MIN_CHANCE, Math.min(UPG_MAX_CHANCE, v));
         if (fromBet) {
             let b = Math.round((parseFloat(input.value) || 0) * 100);
             if (b > 0) {
@@ -1474,7 +1476,7 @@ function upgSyncBetInput() {
     G.minChance = () => {
         const t = target();
         if (stakeItem() || !t?.cents || !(cashCents > 0)) return UPG_MIN_CHANCE;
-        return Math.min(UPG_MAX_CHANCE, Math.max(UPG_MIN_CHANCE, Math.floor((UPG_MIN_STAKE - 1) * 95 / t.cents) + 1));
+        return GIFT_CASH_MIN_CHANCE;
     };
 
     G.center = (outcome) => {
@@ -1581,7 +1583,7 @@ function upgSyncBetInput() {
             stake = Math.min(stake, stakeFor(t.offer.price_cents, UPG_MAX_CHANCE));
             if (!(stake > 0)) return showMessage('Введите ставку.');
             if (stake < UPG_MIN_STAKE) return showMessage('Минимальная ставка — 1 $.');
-            if (Math.floor(9500 * stake / t.offer.price_cents) < 100) return showMessage('Ставка слишком мала для этого подарка.');
+            if (Math.floor(9500 * stake / t.offer.price_cents) < GIFT_CASH_MIN_CHANCE * 100) return showMessage('Для денежной ставки шанс должен быть не ниже 63%.');
             if (stake / 100 > currentBalance + 1e-9) return showMessage('Недостаточно средств на балансе!');
             body = { p_request: crypto.randomUUID(), p_quote: t.offer.id, p_stake_cents: stake };
             cash = true;
@@ -1682,6 +1684,7 @@ function upgSyncBetInput() {
         const item = inventory.find((i) => i.id === itemId);
         if (!item) { view = 'inventory'; return renderDialog(); }
         const referralGift = isReferralGift(item), waiting = item.status === 'withdrawal_pending';
+        const withdrawable = referralGift || Number(item.price_cents ?? centsOf(item)) >= GIFT_WITHDRAW_MIN_CENTS;
         const sell = sellCents(item);
         const img = document.createElement('div');
         img.className = 'wxs-item-img';
@@ -1725,12 +1728,20 @@ function upgSyncBetInput() {
         const withdraw = document.createElement('button');
         withdraw.type = 'button'; withdraw.className = 'wxs-item-btn wxs-withdraw';
         if (waiting) { withdraw.disabled = true; withdraw.textContent = '◌  Ожидание…'; }
-        else if (!referralGift) { withdraw.disabled = true; withdraw.textContent = 'Вывести'; }
-        else {
-            const q = Number(referral?.qualified_referrals || 0), need = Number(referral?.required_referrals || 4);
-            withdraw.textContent = 'Вывести';
-            withdraw.addEventListener('click', () => { view = 'withdraw'; renderDialog(); });
-        }
+        else if (!withdrawable) { withdraw.disabled = true; withdraw.textContent = 'Вывести от 10 $'; }
+        else withdraw.addEventListener('click', async () => {
+            if (busy) return;
+            busy = true; withdraw.disabled = true;
+            try {
+                const r = await rpc('gift_withdraw_request', { p_request: item.id });
+                if (!r.ok) throw new Error(r.error || 'withdrawal_not_available');
+                await refreshLive();
+                renderDialog();
+            } catch (e) {
+                showMessage(ERR[e.message] || 'Не удалось создать заявку на вывод. Попробуйте позже.');
+                withdraw.disabled = false;
+            } finally { busy = false; }
+        });
         itemBox.replaceChildren(img, name, price, up, sl, withdraw);
     }
 
@@ -1994,7 +2005,8 @@ function upgSyncBetInput() {
                 toast('Ставка уменьшена до ' + money(cents / 100) + ' — максимальный шанс 90%', '', 3200);
             }
             if (cents < UPG_MIN_STAKE) return showMessage('Для этого подарка ставка от 1 $ даёт шанс выше 90%. Выберите подарок подороже.');
-            if (Math.floor(9500 * cents / t.cents) < 100) return showMessage('Ставка слишком мала для этого подарка.');
+            const minCashStake = stakeFor(t.cents, GIFT_CASH_MIN_CHANCE);
+            if (cents < minCashStake) return showMessage('Для этого подарка минимальная денежная ставка — ' + money(minCashStake / 100) + ' (шанс от 63%).');
         }
         stakeId = null;
         cashCents = cents;
