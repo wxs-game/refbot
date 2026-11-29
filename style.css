@@ -628,8 +628,9 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .wxs-gift-card.is-static{ cursor: default; }
 .wxs-gift-card.is-selected{ border-color: rgba(242,201,25,.8); box-shadow: 0 0 0 1px rgba(242,201,25,.5), 0 0 18px rgba(242,201,25,.22), inset 0 1px 1px rgba(255,255,255,.2); }
 .wxs-gift-card.is-dim{ opacity: .5; }
-.wxs-gift-card.is-withdrawing{filter:blur(2px) saturate(.35);opacity:.65;cursor:default}
-.wxs-gift-wait{position:absolute;right:5px;left:5px;bottom:5px;padding:6px 4px;border-radius:10px;background:rgba(37,39,46,.93);color:#c3c6ce;font:700 11px/1 Roboto,Arial,sans-serif;filter:blur(0)}
+.wxs-gift-card.is-withdrawing{cursor:default}
+.wxs-gift-card.is-withdrawing .wxs-gift-img,.wxs-gift-card.is-withdrawing strong,.wxs-gift-card.is-withdrawing em{filter:grayscale(.7);opacity:.42}
+.wxs-gift-wait{position:absolute;z-index:2;right:6px;left:6px;top:39%;transform:translateY(-50%);padding:8px 4px;border-radius:10px;background:rgba(18,88,184,.96);border:1px solid rgba(135,198,255,.82);box-shadow:0 4px 14px rgba(0,0,0,.48);color:#fff;font:800 12px/1 Roboto,Arial,sans-serif;letter-spacing:.01em;white-space:nowrap}
 .wxs-ref-info{margin:12px 0 2px;color:#aeb3c1;text-align:center;font:14px/1.38 Roboto,Arial,sans-serif}
 .wxs-invite{width:100%;min-height:46px;border:0;border-radius:14px;background:#2f7bff;color:#fff;font:700 15px/1 Roboto,Arial,sans-serif}
 .wxs-withdraw:disabled{opacity:.5}
