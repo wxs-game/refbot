@@ -2804,6 +2804,22 @@ addEventListener('resize', () => { if (!navDown) place(cur); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) navFinish(null, true); else { queueSync(200); paySync(); } });
 
 
+const tonDisconnect = $('#tonDisconnect');
+if (tonDisconnect) tonDisconnect.onclick = async () => {
+  const ui = tonUI();
+  if (!ui) return showMessage('TonConnect не загрузился. Обновите страницу.');
+  await restoreTonConnection(ui);
+  if (!ui.connected) return toast('TON-кошелёк уже не подключён');
+  tonDisconnect.disabled = true;
+  try {
+    await ui.disconnect();
+    try { localStorage.removeItem('rocketup_ton_connected'); } catch (_) {}
+    toast('TON-кошелёк отвязан', 'success');
+  } catch (_) {
+    showMessage('Не удалось отвязать кошелёк. Попробуйте ещё раз.');
+  } finally { tonDisconnect.disabled = false; }
+};
+
 if (!tg || !tg.initData) setTimeout(() => showMessage(NO_TG), 600);
 pill.style.transition = 'none';          
 place(cur);
