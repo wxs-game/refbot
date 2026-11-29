@@ -1768,24 +1768,10 @@ function upgSyncBetInput() {
         const img = document.createElement('div'); img.className = 'wxs-item-img wxs-withdraw-art'; img.append(imageFor(item, false));
         const title = document.createElement('h3'); title.textContent = 'Комиссия за вывод';
         const gift = document.createElement('p'); gift.className = 'wxs-withdraw-gift'; gift.textContent = item.name + ' · ' + money(usd(item));
-        const details = document.createElement('div'); details.className = 'wxs-ref-progress';
-        const feeLine = document.createElement('b'); feeLine.textContent = '0.65 $ с баланса';
-        const info = document.createElement('p'); info.className = 'wxs-withdraw-gift';
-        info.textContent = enough
-            ? 'Средств достаточно. После подтверждения комиссия спишется, а подарок перейдёт в ожидание вывода.'
-            : withdrawalFeeQueued
-                ? 'Заявка ожидает пополнения. Как только на балансе будет 0.65 $, комиссия спишется автоматически.'
-                : 'Для подачи заявки нужно пополнить баланс минимум на 0.65 $.';
-        details.append(feeLine, info);
         const submit = document.createElement('button'); submit.type = 'button'; submit.className = 'wxs-item-btn is-gold wxs-withdraw-submit';
-        submit.textContent = enough ? 'Оплатить 0.65 $ и вывести' : (withdrawalFeeQueued ? 'Пополнить баланс' : 'Поставить заявку и пополнить');
+        submit.textContent = 'Вывести за 0.65 $';
         submit.onclick = async () => {
             if (busy) return;
-            if (!enough && withdrawalFeeQueued) {
-                dlg.close();
-                document.getElementById('tpOpen')?.click();
-                return;
-            }
             busy = true; submit.disabled = true;
             try {
                 const r = await rpc('gift_withdraw_request', { p_request: item.id });
@@ -1796,7 +1782,8 @@ function upgSyncBetInput() {
                 if (r.error === 'withdrawal_fee_required') {
                     withdrawalFeeQueued = true;
                     await refreshLive();
-                    renderWithdrawalFee();
+                    dlg.close();
+                    document.getElementById('tpOpen')?.click();
                     return;
                 }
                 showMessage(r.error || 'Вывод пока недоступен');
@@ -1804,7 +1791,7 @@ function upgSyncBetInput() {
                 showMessage('Не удалось создать заявку на вывод. Попробуйте позже.');
             } finally { busy = false; submit.disabled = false; }
         };
-        itemBox.replaceChildren(img, title, gift, details, submit);
+        itemBox.replaceChildren(img, title, gift, submit);
     }
 
     function renderDialog() {
