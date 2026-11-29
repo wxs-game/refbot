@@ -1730,8 +1730,11 @@ function upgSyncBetInput() {
         if (waiting) { withdraw.disabled = true; withdraw.textContent = '◌  Ожидание…'; }
         else if (!withdrawable) { withdraw.disabled = true; withdraw.textContent = 'Вывести от 10 $'; }
         else if (referralGift) {
+            withdraw.textContent = 'Вывести';
             withdraw.addEventListener('click', () => { view = 'withdraw'; renderDialog(); });
-        } else withdraw.addEventListener('click', async () => {
+        } else {
+            withdraw.textContent = 'Вывести';
+            withdraw.addEventListener('click', async () => {
             if (busy) return;
             busy = true; withdraw.disabled = true;
             try {
@@ -1743,7 +1746,8 @@ function upgSyncBetInput() {
                 showMessage(ERR[e.message] || 'Не удалось создать заявку на вывод. Попробуйте позже.');
                 withdraw.disabled = false;
             } finally { busy = false; }
-        });
+            });
+        }
         itemBox.replaceChildren(img, name, price, up, sl, withdraw);
     }
 
